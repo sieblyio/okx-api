@@ -486,6 +486,10 @@ export class WebsocketClient extends BaseWebsocketClient<
         (request): request is WsAuthRequestArg => !!request,
       );
 
+      if (!authRequests.length) {
+        throw new Error('No authentication requests could be signed');
+      }
+
       const authParams: WsAuthRequest = {
         id: `${this.getNewRequestId()}`,
         op: 'login',
@@ -509,7 +513,7 @@ export class WebsocketClient extends BaseWebsocketClient<
   ): Promise<{ signature: string; timestamp: string }> {
     const { apiKey, apiSecret } = credentials;
 
-    if (!apiKey || !apiSecret) {
+    if (!apiKey || !apiSecret || !credentials.apiPass) {
       this.logger.info(
         'Cannot authenticate websocket, either api or secret missing.',
         { ...WS_LOGGER_CATEGORY, wsKey },
@@ -653,6 +657,9 @@ export class WebsocketClient extends BaseWebsocketClient<
       }
 
       if (isWsErrorEvent(msg)) {
+        if (this.getWsStore().getAuthenticationInProgressPromise(wsKey)) {
+          this.rejectAuthentication(wsKey, msg);
+        }
         this.logger.error('WS Error received', {
           ...logContext,
           wsKey,
@@ -695,6 +702,7 @@ export class WebsocketClient extends BaseWebsocketClient<
           return results;
         }
 
+        this.rejectAuthentication(wsKey, msg);
         this.logger.error('Authentication failed: ', {
           ...logContext,
           ...msg,
@@ -881,8 +889,11 @@ export class WebsocketClient extends BaseWebsocketClient<
     );
 
     // Send event
-    const throwExceptions = false;
-    this.tryWsSend(wsKey, JSON.stringify(request), throwExceptions);
+    try {
+      this.tryWsSend(wsKey, JSON.stringify(request), true);
+    } catch (error) {
+      this.getWsStore().rejectDeferredPromise(wsKey, promiseRef, error, true);
+    }
 
     this.logger.trace(
       `sendWSAPIRequest(): sent "${operation}" event with promiseRef(${promiseRef})`,

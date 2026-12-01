@@ -3,8 +3,10 @@ import axios, { AxiosRequestConfig, AxiosResponse, Method } from 'axios';
 // Browser builds (via webpack) exclude this module - see webpack.config.js fallback settings
 import { Agent } from 'https';
 
-import { RestClientOptions } from '../types/rest/client.js';
-import { APIResponse } from '../types/rest/shared.js';
+import {
+  CustomFetchRequestInit,
+  RestClientOptions,
+} from '../types/rest/client.js';
 import {
   getRestBaseUrl,
   programId,
@@ -126,7 +128,7 @@ export default abstract class BaseRestClient {
     // NOTE: This is Node.js-only functionality. In browser environments, this code is skipped
     // as the 'https' module is excluded via webpack fallback configuration.
     // Browser connection pooling is handled automatically by the browser itself.
-    if (this.options.keepAlive) {
+    if (this.options.keepAlive && !this.options.customFetch) {
       // Extract existing https agent parameters, if provided, to prevent the keepAlive flag from overwriting an existing https agent completely
       const existingHttpsAgent = this.globalRequestOptions.httpsAgent as
         | Agent
@@ -183,11 +185,21 @@ export default abstract class BaseRestClient {
     params: object | undefined,
     isPublicApi: boolean,
   ): Promise<any> {
-    const options = {
-      ...this.globalRequestOptions,
-      headers: { ...this.globalRequestOptions.headers } as NonNullable<
-        AxiosRequestConfig['headers']
-      >,
+    const options: AxiosRequestConfig & {
+      headers: NonNullable<AxiosRequestConfig['headers']>;
+      json: boolean;
+    } = {
+      ...(this.options.customFetch ? {} : this.globalRequestOptions),
+      timeout: this.globalRequestOptions.timeout,
+      headers: {
+        ...(this.options.customFetch
+          ? {
+              'Content-Type': 'application/json',
+              Accept: 'application/json',
+              ...(this.options.demoTrading ? { 'x-simulated-trading': 1 } : {}),
+            }
+          : this.globalRequestOptions.headers),
+      } as NonNullable<AxiosRequestConfig['headers']>,
       url: [this.baseUrl, endpoint].join(endpoint.startsWith('/') ? '' : '/'),
       method: method,
       json: true,
@@ -232,8 +244,22 @@ export default abstract class BaseRestClient {
     //   options,
     // });
 
-    return axios(options)
-      .then((response: AxiosResponse<APIResponse<unknown>>) => {
+    // Await fetch outside the parser's catch so caller transport errors retain identity.
+    const fetchResponse = this.options.customFetch
+      ? await this.sendCustomFetch(options)
+      : undefined;
+
+    return (
+      fetchResponse
+        ? fetchResponse.status >= 200 && fetchResponse.status < 300
+          ? Promise.resolve(fetchResponse)
+          : Promise.reject({
+              response: fetchResponse,
+              message: `Request failed with status code ${fetchResponse.status}`,
+            })
+        : axios(options)
+    )
+      .then((response) => {
         // Check this is an API response without an error code.
         // If so, resolve the nested data property, else throw the full response body
         if (
@@ -262,6 +288,58 @@ export default abstract class BaseRestClient {
         throw { response };
       })
       .catch((e) => this.parseException(e));
+  }
+
+  private async sendCustomFetch(options: AxiosRequestConfig): Promise<{
+    data: unknown;
+    status: number;
+    statusText: string;
+    headers: Record<string, string>;
+  }> {
+    const headers: Record<string, string> = {};
+    for (const [key, value] of Object.entries(options.headers || {})) {
+      if (value !== undefined && value !== null) {
+        headers[key] = String(value);
+      }
+    }
+
+    const init: CustomFetchRequestInit = {
+      method: options.method!,
+      headers,
+    };
+    if (options.data !== undefined) {
+      init.body =
+        typeof options.data === 'string'
+          ? options.data
+          : JSON.stringify(options.data);
+    }
+    if (
+      options.timeout &&
+      typeof AbortSignal !== 'undefined' &&
+      typeof AbortSignal.timeout === 'function'
+    ) {
+      init.signal = AbortSignal.timeout(options.timeout);
+    }
+
+    const fetchFn = this.options.customFetch!;
+    const response = await fetchFn(axios.getUri(options), init);
+    const body = await response.text();
+    let data: unknown = body;
+    try {
+      data = JSON.parse(body);
+    } catch {
+      // Preserve non-JSON bodies, as axios does.
+    }
+    const responseHeaders: Record<string, string> = {};
+    response.headers.forEach((value, key) => {
+      responseHeaders[key.toLowerCase()] = value;
+    });
+    return {
+      data,
+      status: response.status,
+      statusText: response.statusText,
+      headers: responseHeaders,
+    };
   }
 
   private async signMessage(
@@ -345,7 +423,24 @@ export default abstract class BaseRestClient {
     // The request was made and the server responded with a status code
     // that falls out of the range of 2xx
     const response: AxiosResponse = e.response;
-    throw response.data;
+    const body = response.data;
+    if (
+      body &&
+      typeof body === 'object' &&
+      (Object.getPrototypeOf(body) === Object.prototype ||
+        Object.getPrototypeOf(body) === null) &&
+      typeof body.msg === 'string' &&
+      !('message' in body) &&
+      Object.isExtensible(body)
+    ) {
+      Object.defineProperty(body, 'message', {
+        value: body.msg,
+        enumerable: false,
+        configurable: true,
+        writable: true,
+      });
+    }
+    throw body;
     // throw {
     //   status: response.status,
     //   statusText: response.statusText,
