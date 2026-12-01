@@ -87,7 +87,7 @@ export default abstract class BaseRestClient {
     // Allow empty object
     if (hasOneCredential && !hasAllCredentials) {
       throw new Error(
-        'API Key, Secret AND Passphrase are ALL required for private enpoints',
+        'API Key, Secret AND Passphrase are ALL required for private endpoints',
       );
     }
 
@@ -185,6 +185,9 @@ export default abstract class BaseRestClient {
   ): Promise<any> {
     const options = {
       ...this.globalRequestOptions,
+      headers: { ...this.globalRequestOptions.headers } as NonNullable<
+        AxiosRequestConfig['headers']
+      >,
       url: [this.baseUrl, endpoint].join(endpoint.startsWith('/') ? '' : '/'),
       method: method,
       json: true,
@@ -207,10 +210,6 @@ export default abstract class BaseRestClient {
       endpoint,
       params,
     );
-
-    if (!options.headers) {
-      options.headers = {};
-    }
 
     if (!isPublicApi) {
       options.headers['OK-ACCESS-KEY'] = this.apiKey;

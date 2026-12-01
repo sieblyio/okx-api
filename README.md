@@ -83,6 +83,8 @@ Take a look at our dedicated [OKX API quickstart guides for major frameworks and
 npm install okx-api
 ```
 
+`@types/ws` is a types-only package; it is never bundled. It is installed as a dependency so consumers can resolve the SDK's published WebSocket types.
+
 ### Frameworks & Quickstart Guides
 
 Our complete OKX SDK supports all the major JavaScript runtimes. For maximum convenience, we've included guides to quickly get you started with the most popular runtimes. If you're not sure how to use this SDK with a runtime or framework not listed here, feel free to [open an issue on GitHub](https://github.com/sieblyio/okx-api/issues).
@@ -172,7 +174,9 @@ Create API credentials at okx
 - Requests follow the same ordering and format as the categories in the [API docs](https://www.okx.com/docs-v5/en/#rest-api).
 - Responses are parsed automatically for less nesting. Error responses are thrown in full:
   - If the response looks successful (HTTP 200 and "code" in the response body === "0"), only the `data` property is directly (without the `code`, `data` & `msg` properties).
-  - If the response looks like an error (HTTP error OR the "code" property in the response does not equal "0"), the full response is thrown (including `code` and `msg` properties). See the interface for [APIResponse<T>](./src/types/rest/shared.ts).
+  - By default, if the response looks like an error (HTTP error OR the "code" property in the response does not equal "0"), the response body is thrown unchanged. An OKX JSON error is a plain object with `code`, `msg`, and, when provided, `data`; it is not an `Error` instance and has no SDK-added `message`, stack trace, or HTTP status. Read `msg` for the exchange's error message. The [APIResponse<T>](./src/types/rest/shared.ts) interface describes successful responses, not rejections.
+  - Rejections can also be non-JSON response bodies, network errors, request setup message strings, or local validation/signing errors. Treat caught values as `unknown` and narrow their shape before reading properties.
+  - With `parse_exceptions: false`, Axios errors are rethrown unchanged, and an unsuccessful response accepted by Axios (including HTTP 200 with a nonzero `code`) rejects with `{ response }`, where `response` is the Axios response. This option does not convert rejections into `Error` instances.
 
 ### Example
 
@@ -234,6 +238,7 @@ This connector includes a high-performance Node.js, TypeScript & JavaScript WebS
 - TypeScript recommended (but it is not required) for a richer experience:
   ![typescript-subscribe](./docs/images/subscribe-with-typescript.gif)
 - The ws client will automatically open connections as needed when subscribing to a channel.
+- Teardown limitation: `close()` and `closeAll()` do not cancel a connection attempt that is still resolving its WebSocket URL. A socket can open after either call returns; avoid starting a replacement connection on the same key while the earlier attempt is pending. Pending connection cancellation is not currently supported.
 - If the connection is lost for any reason, the ws client will detect this (via the connection heartbeats). It will then:
   - Automatically teardown the dead connection.
   - Automatically respawn a fresh connection.

@@ -27,7 +27,19 @@ export interface RestClientOptions {
   // e.g 'https://eea.okx.com'
   baseUrl?: string;
 
-  // Default: true. whether to try and post-process request exceptions.
+  /**
+   * Default: true. Whether to post-process request exceptions.
+   *
+   * By default, HTTP/API failures reject with the response body unchanged.
+   * OKX JSON errors are plain objects with `code`, `msg`, and optional `data`,
+   * not Error instances; no message, stack trace, or HTTP status is added.
+   * Other rejections can include non-JSON bodies, network errors, request
+   * setup message strings, and local validation/signing errors.
+   *
+   * If false, Axios errors are rethrown unchanged. Unsuccessful responses
+   * accepted by Axios (including HTTP 200 with a nonzero code) reject with
+   * `{ response }`, containing the Axios response. No Error conversion occurs.
+   */
   parse_exceptions?: boolean;
 
   /**
