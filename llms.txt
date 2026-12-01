@@ -7150,97 +7150,6 @@ export interface AffiliateSubAffiliateListItem {
 }
 
 ================
-File: src/types/rest/client.ts
-================
-import { APIMarket } from '../shared.js';
-⋮----
-export interface RestClientOptions {
-  apiKey?: string;
-  apiSecret?: string;
-  apiPass?: string;
-
-  /**
-   * The API group this client should connect to:
-   * - market: 'prod' (default: connects to OKX global) https://www.okx.com/docs-v5/en/#overview-production-trading-services
-   * - market: 'OPENAPI_GLOBAL' // OKX Global REST at https://openapi.okx.com
-   * - market: 'EEA' // also known as "my.okx.com" https://my.okx.com/docs-v5/en/#overview-production-trading-services
-   * - market: 'US' // also known as "app.okx.com" https://app.okx.com/docs-v5/en/#overview-production-trading-services
-   */
-  market?: APIMarket;
-
-  /**
-   * Set to `true` to use OKX's demo trading functionality
-   */
-  demoTrading?: boolean;
-
-  // Default: false. If true, we'll throw errors if any params are undefined
-  strict_param_validation?: boolean;
-
-  // Optionally override REST API base URL (e.g. 'https://www.okx.com' or 'https://openapi.okx.com').
-  // Note: to use my.okx or app.okx or eea.okx or us.okx, use the "market" parameter
-  // e.g 'https://eea.okx.com'
-  baseUrl?: string;
-
-  // Default: true. whether to try and post-process request exceptions.
-  parse_exceptions?: boolean;
-
-  /**
-   * Enable keep alive for REST API requests (via axios).
-   */
-  keepAlive?: boolean;
-
-  /**
-   * When using HTTP KeepAlive, how often to send TCP KeepAlive packets over sockets being kept alive. Default = 1000.
-   * Only relevant if keepAlive is set to true.
-   * Default: 1000 (defaults comes from https agent)
-   */
-  keepAliveMsecs?: number;
-
-  /**
-   * Allows you to provide a custom "signMessage" function, e.g. to use node's much faster createHmac method
-   *
-   * Look in the examples folder for a demonstration on using node's createHmac instead.
-   */
-  customSignMessageFn?: (message: string, secret: string) => Promise<string>;
-}
-⋮----
-/**
-   * The API group this client should connect to:
-   * - market: 'prod' (default: connects to OKX global) https://www.okx.com/docs-v5/en/#overview-production-trading-services
-   * - market: 'OPENAPI_GLOBAL' // OKX Global REST at https://openapi.okx.com
-   * - market: 'EEA' // also known as "my.okx.com" https://my.okx.com/docs-v5/en/#overview-production-trading-services
-   * - market: 'US' // also known as "app.okx.com" https://app.okx.com/docs-v5/en/#overview-production-trading-services
-   */
-⋮----
-/**
-   * Set to `true` to use OKX's demo trading functionality
-   */
-⋮----
-// Default: false. If true, we'll throw errors if any params are undefined
-⋮----
-// Optionally override REST API base URL (e.g. 'https://www.okx.com' or 'https://openapi.okx.com').
-// Note: to use my.okx or app.okx or eea.okx or us.okx, use the "market" parameter
-// e.g 'https://eea.okx.com'
-⋮----
-// Default: true. whether to try and post-process request exceptions.
-⋮----
-/**
-   * Enable keep alive for REST API requests (via axios).
-   */
-⋮----
-/**
-   * When using HTTP KeepAlive, how often to send TCP KeepAlive packets over sockets being kept alive. Default = 1000.
-   * Only relevant if keepAlive is set to true.
-   * Default: 1000 (defaults comes from https agent)
-   */
-⋮----
-/**
-   * Allows you to provide a custom "signMessage" function, e.g. to use node's much faster createHmac method
-   *
-   * Look in the examples folder for a demonstration on using node's createHmac instead.
-   */
-
-================
 File: src/types/websockets/ws-api-response.ts
 ================
 import { numberInString } from '../rest/shared.js';
@@ -8635,6 +8544,121 @@ export interface CancelAllAfterResponse {
   tag: string;
   ts: string;
 }
+
+================
+File: src/types/rest/client.ts
+================
+import { APIMarket } from '../shared.js';
+⋮----
+export interface RestClientOptions {
+  apiKey?: string;
+  apiSecret?: string;
+  apiPass?: string;
+
+  /**
+   * The API group this client should connect to:
+   * - market: 'prod' (default: connects to OKX global) https://www.okx.com/docs-v5/en/#overview-production-trading-services
+   * - market: 'OPENAPI_GLOBAL' // OKX Global REST at https://openapi.okx.com
+   * - market: 'EEA' // also known as "my.okx.com" https://my.okx.com/docs-v5/en/#overview-production-trading-services
+   * - market: 'US' // also known as "app.okx.com" https://app.okx.com/docs-v5/en/#overview-production-trading-services
+   */
+  market?: APIMarket;
+
+  /**
+   * Set to `true` to use OKX's demo trading functionality
+   */
+  demoTrading?: boolean;
+
+  // Default: false. If true, we'll throw errors if any params are undefined
+  strict_param_validation?: boolean;
+
+  // Optionally override REST API base URL (e.g. 'https://www.okx.com' or 'https://openapi.okx.com').
+  // Note: to use my.okx or app.okx or eea.okx or us.okx, use the "market" parameter
+  // e.g 'https://eea.okx.com'
+  baseUrl?: string;
+
+  /**
+   * Default: true. Whether to post-process request exceptions.
+   *
+   * By default, HTTP/API failures reject with the response body unchanged.
+   * OKX JSON errors are plain objects with `code`, `msg`, and optional `data`,
+   * not Error instances; no message, stack trace, or HTTP status is added.
+   * Other rejections can include non-JSON bodies, network errors, request
+   * setup message strings, and local validation/signing errors.
+   *
+   * If false, Axios errors are rethrown unchanged. Unsuccessful responses
+   * accepted by Axios (including HTTP 200 with a nonzero code) reject with
+   * `{ response }`, containing the Axios response. No Error conversion occurs.
+   */
+  parse_exceptions?: boolean;
+
+  /**
+   * Enable keep alive for REST API requests (via axios).
+   */
+  keepAlive?: boolean;
+
+  /**
+   * When using HTTP KeepAlive, how often to send TCP KeepAlive packets over sockets being kept alive. Default = 1000.
+   * Only relevant if keepAlive is set to true.
+   * Default: 1000 (defaults comes from https agent)
+   */
+  keepAliveMsecs?: number;
+
+  /**
+   * Allows you to provide a custom "signMessage" function, e.g. to use node's much faster createHmac method
+   *
+   * Look in the examples folder for a demonstration on using node's createHmac instead.
+   */
+  customSignMessageFn?: (message: string, secret: string) => Promise<string>;
+}
+⋮----
+/**
+   * The API group this client should connect to:
+   * - market: 'prod' (default: connects to OKX global) https://www.okx.com/docs-v5/en/#overview-production-trading-services
+   * - market: 'OPENAPI_GLOBAL' // OKX Global REST at https://openapi.okx.com
+   * - market: 'EEA' // also known as "my.okx.com" https://my.okx.com/docs-v5/en/#overview-production-trading-services
+   * - market: 'US' // also known as "app.okx.com" https://app.okx.com/docs-v5/en/#overview-production-trading-services
+   */
+⋮----
+/**
+   * Set to `true` to use OKX's demo trading functionality
+   */
+⋮----
+// Default: false. If true, we'll throw errors if any params are undefined
+⋮----
+// Optionally override REST API base URL (e.g. 'https://www.okx.com' or 'https://openapi.okx.com').
+// Note: to use my.okx or app.okx or eea.okx or us.okx, use the "market" parameter
+// e.g 'https://eea.okx.com'
+⋮----
+/**
+   * Default: true. Whether to post-process request exceptions.
+   *
+   * By default, HTTP/API failures reject with the response body unchanged.
+   * OKX JSON errors are plain objects with `code`, `msg`, and optional `data`,
+   * not Error instances; no message, stack trace, or HTTP status is added.
+   * Other rejections can include non-JSON bodies, network errors, request
+   * setup message strings, and local validation/signing errors.
+   *
+   * If false, Axios errors are rethrown unchanged. Unsuccessful responses
+   * accepted by Axios (including HTTP 200 with a nonzero code) reject with
+   * `{ response }`, containing the Axios response. No Error conversion occurs.
+   */
+⋮----
+/**
+   * Enable keep alive for REST API requests (via axios).
+   */
+⋮----
+/**
+   * When using HTTP KeepAlive, how often to send TCP KeepAlive packets over sockets being kept alive. Default = 1000.
+   * Only relevant if keepAlive is set to true.
+   * Default: 1000 (defaults comes from https agent)
+   */
+⋮----
+/**
+   * Allows you to provide a custom "signMessage" function, e.g. to use node's much faster createHmac method
+   *
+   * Look in the examples folder for a demonstration on using node's createHmac instead.
+   */
 
 ================
 File: src/types/rest/shared.ts
@@ -11344,6 +11368,8 @@ Take a look at our dedicated [OKX API quickstart guides for major frameworks and
 npm install okx-api
 ```
 
+`@types/ws` is a types-only package; it is never bundled. It is installed as a dependency so consumers can resolve the SDK's published WebSocket types.
+
 ### Frameworks & Quickstart Guides
 
 Our complete OKX SDK supports all the major JavaScript runtimes. For maximum convenience, we've included guides to quickly get you started with the most popular runtimes. If you're not sure how to use this SDK with a runtime or framework not listed here, feel free to [open an issue on GitHub](https://github.com/sieblyio/okx-api/issues).
@@ -11433,7 +11459,9 @@ Create API credentials at okx
 - Requests follow the same ordering and format as the categories in the [API docs](https://www.okx.com/docs-v5/en/#rest-api).
 - Responses are parsed automatically for less nesting. Error responses are thrown in full:
   - If the response looks successful (HTTP 200 and "code" in the response body === "0"), only the `data` property is directly (without the `code`, `data` & `msg` properties).
-  - If the response looks like an error (HTTP error OR the "code" property in the response does not equal "0"), the full response is thrown (including `code` and `msg` properties). See the interface for [APIResponse<T>](./src/types/rest/shared.ts).
+  - By default, if the response looks like an error (HTTP error OR the "code" property in the response does not equal "0"), the response body is thrown unchanged. An OKX JSON error is a plain object with `code`, `msg`, and, when provided, `data`; it is not an `Error` instance and has no SDK-added `message`, stack trace, or HTTP status. Read `msg` for the exchange's error message. The [APIResponse<T>](./src/types/rest/shared.ts) interface describes successful responses, not rejections.
+  - Rejections can also be non-JSON response bodies, network errors, request setup message strings, or local validation/signing errors. Treat caught values as `unknown` and narrow their shape before reading properties.
+  - With `parse_exceptions: false`, Axios errors are rethrown unchanged, and an unsuccessful response accepted by Axios (including HTTP 200 with a nonzero `code`) rejects with `{ response }`, where `response` is the Axios response. This option does not convert rejections into `Error` instances.
 
 ### Example
 
@@ -11495,6 +11523,7 @@ This connector includes a high-performance Node.js, TypeScript & JavaScript WebS
 - TypeScript recommended (but it is not required) for a richer experience:
   ![typescript-subscribe](./docs/images/subscribe-with-typescript.gif)
 - The ws client will automatically open connections as needed when subscribing to a channel.
+- Teardown limitation: `close()` and `closeAll()` do not cancel a connection attempt that is still resolving its WebSocket URL. A socket can open after either call returns; avoid starting a replacement connection on the same key while the earlier attempt is pending. Pending connection cancellation is not currently supported.
 - If the connection is lost for any reason, the ws client will detect this (via the connection heartbeats). It will then:
   - Automatically teardown the dead connection.
   - Automatically respawn a fresh connection.
