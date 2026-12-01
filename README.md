@@ -202,6 +202,10 @@ const workerClient = new RestClient({
 
 `CustomFetch`, `CustomFetchRequestInit`, and `CustomFetchResponse` are exported structural types. Signing, response unwrapping, and parsed HTTP/OKX error bodies match the axios transport. Errors thrown by your fetch function (including network and abort errors) are rethrown unchanged. Axios-only request options, adapters, agents, and interceptors are ignored, except `timeout` (the default is five minutes), which uses `AbortSignal.timeout()` when available. Put custom headers, cache settings, or your own signal in the fetch wrapper. With `parse_exceptions: false`, HTTP errors contain `{ response, message }` and exchange errors on HTTP 200 contain `{ response }`; `response` has `data`, `status`, `statusText`, and lower-case `headers`.
 
+Runtime transport headers (e.g. User-Agent, Accept-Encoding) can differ between axios and fetch.
+
+`customFetch` supports string/JSON request bodies. Binary, multipart, and stream values (including nested parameters) are rejected before signing or sending; use the default axios transport for these inputs.
+
 ### Example
 
 ```ts
@@ -262,7 +266,7 @@ This connector includes a high-performance Node.js, TypeScript & JavaScript WebS
 - TypeScript recommended (but it is not required) for a richer experience:
   ![typescript-subscribe](./docs/images/subscribe-with-typescript.gif)
 - The ws client will automatically open connections as needed when subscribing to a channel.
-- `close()` and `closeAll()` cancel pending connection and authentication attempts, including while the WebSocket URL is resolving. Cancelled attempts reject with an `Error`; a late socket is closed without emitting `open` or `reconnected`, and a replacement connection on the same key is safe. Authentication failures reject auth and pending WS API requests with an `Error` whose `response` contains the rejection payload, and authentication can be retried. Existing request rejection reasons on socket close are preserved. Internal automatic auth/reconnect failures emit `exception` with `wsKey`; handle rejections from calls you initiate. `connectWSAPI()` retains its array of settled results.
+- `close()` and `closeAll()` cancel pending connection and authentication attempts, including while the WebSocket URL is resolving. Cancelled attempts reject with an `Error`; a late socket is closed without emitting `open` or `reconnected`, and a replacement connection on the same key is safe. Authentication failures reject auth and pending WS API requests with an `Error` whose `response` contains the rejection payload, and authentication can be retried. Existing request rejection reasons on socket close are preserved. Internal automatic auth/reconnect failures emit `exception` with `wsKey`; handle rejections from calls you initiate. `connectWSAPI()` resolves with `Promise.allSettled` results, one per WS API connection/auth attempt. It does not reject on login failure; callers must check for entries with `status: 'rejected'`.
 - If the connection is lost for any reason, the ws client will detect this (via the connection heartbeats). It will then:
   - Automatically teardown the dead connection.
   - Automatically respawn a fresh connection.

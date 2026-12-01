@@ -162,6 +162,12 @@ export default abstract class BaseRestClient {
   }
 
   public postPrivate(endpoint: string, params?: any) {
+    // Validate before spreading params, which can hide binary/multipart types.
+    try {
+      this.validateCustomFetchParams(params);
+    } catch (e) {
+      return Promise.reject(e);
+    }
     return this._call(
       'POST',
       endpoint,
@@ -185,6 +191,8 @@ export default abstract class BaseRestClient {
     params: object | undefined,
     isPublicApi: boolean,
   ): Promise<any> {
+    this.validateCustomFetchParams(params);
+
     const options: AxiosRequestConfig & {
       headers: NonNullable<AxiosRequestConfig['headers']>;
       json: boolean;
@@ -290,6 +298,50 @@ export default abstract class BaseRestClient {
       .catch((e) => this.parseException(e));
   }
 
+  private validateCustomFetchParams(params: unknown): void {
+    if (!this.options.customFetch) {
+      return;
+    }
+
+    const pending = [params];
+    const seen = new Set<object>();
+    while (pending.length) {
+      const value = pending.pop();
+      if (
+        value === null ||
+        (typeof value !== 'object' && typeof value !== 'function') ||
+        seen.has(value)
+      ) {
+        continue;
+      }
+      seen.add(value);
+
+      const stream = value as {
+        pipe?: unknown;
+        getReader?: unknown;
+        [Symbol.asyncIterator]?: unknown;
+      };
+      if (
+        (typeof Buffer !== 'undefined' && Buffer.isBuffer(value)) ||
+        (typeof Blob !== 'undefined' && value instanceof Blob) ||
+        (typeof FormData !== 'undefined' && value instanceof FormData) ||
+        (typeof ArrayBuffer !== 'undefined' &&
+          (value instanceof ArrayBuffer || ArrayBuffer.isView(value))) ||
+        typeof stream.pipe === 'function' ||
+        typeof stream.getReader === 'function' ||
+        typeof stream[Symbol.asyncIterator] === 'function'
+      ) {
+        throw new Error(
+          'customFetch does not support binary/multipart request bodies; use the default axios transport for this endpoint',
+        );
+      }
+
+      for (const nested of Object.values(value)) {
+        pending.push(nested);
+      }
+    }
+  }
+
   private async sendCustomFetch(options: AxiosRequestConfig): Promise<{
     data: unknown;
     status: number;
@@ -301,6 +353,9 @@ export default abstract class BaseRestClient {
       if (value !== undefined && value !== null) {
         headers[key] = String(value);
       }
+    }
+    if (!Object.keys(headers).some((key) => key.toLowerCase() === 'accept')) {
+      headers.Accept = 'application/json, text/plain, */*';
     }
 
     const init: CustomFetchRequestInit = {
@@ -416,8 +471,18 @@ export default abstract class BaseRestClient {
         throw e.message;
       }
 
+      // Preserve non-axios values without changing their shape or identity.
+      if (!axios.isAxiosError(e)) {
+        throw e;
+      }
+
       // request made but no response received
-      throw e;
+      throw Object.assign(new Error(e.message), {
+        code: e.code,
+        name: e.name,
+        stack: e.stack,
+        requestOptions: this.getDiagnosticRequestOptions(),
+      });
     }
 
     // The request was made and the server responded with a status code
@@ -448,5 +513,18 @@ export default abstract class BaseRestClient {
     //   headers: response.headers,
     //   requestOptions: this.options,
     // };
+  }
+
+  private getDiagnosticRequestOptions() {
+    // Only include known diagnostic settings. Credentials, custom signers,
+    // URLs (which may contain credentials), and unknown options must not leak.
+    return {
+      market: this.options.market,
+      demoTrading: this.options.demoTrading,
+      strict_param_validation: this.options.strict_param_validation,
+      parse_exceptions: this.options.parse_exceptions,
+      keepAlive: this.options.keepAlive,
+      keepAliveMsecs: this.options.keepAliveMsecs,
+    };
   }
 }
