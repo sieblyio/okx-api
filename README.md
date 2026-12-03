@@ -182,21 +182,21 @@ Create API credentials at okx
 
 ### Edge runtimes / native fetch (optional)
 
-Axios remains the default. Set `customFetch` to use native fetch or your own wrapper:
+Axios remains the default. Set `customFetchFn` to use native fetch or your own wrapper:
 
 ```ts
 const client = new RestClient({
   apiKey,
   apiSecret,
   apiPass,
-  customFetch: fetch,
+  customFetchFn: fetch,
 });
 // Cloudflare Workers with a service binding / egress fetcher:
 const workerClient = new RestClient({
   apiKey,
   apiSecret,
   apiPass,
-  customFetch: (url, init) => env.MY_FETCHER.fetch(url, init),
+  customFetchFn: (url, init) => env.MY_FETCHER.fetch(url, init),
 });
 ```
 
@@ -204,7 +204,7 @@ const workerClient = new RestClient({
 
 Runtime transport headers (e.g. User-Agent, Accept-Encoding) can differ between axios and fetch.
 
-`customFetch` supports string/JSON request bodies. Binary, multipart, and stream values (including nested parameters) are rejected before signing or sending; use the default axios transport for these inputs.
+`customFetchFn` supports string/JSON request bodies. Binary, multipart, and stream values (including nested parameters) are rejected before signing or sending; use the default axios transport for these inputs.
 
 ### Example
 

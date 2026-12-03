@@ -20,15 +20,6 @@ export type CustomFetch = (
 ) => Promise<CustomFetchResponse>;
 
 export interface RestClientOptions {
-  /**
-   * Optional fetch-compatible transport instead of axios. Pass native fetch or
-   * a wrapper (e.g. for Cloudflare Workers, cache settings or an AbortSignal).
-   * Axios-only requestOptions, adapters, agents and interceptors are ignored,
-   * except timeout, which uses AbortSignal.timeout() when available.
-   * Errors thrown by customFetch are rethrown unchanged. Default: unset (axios).
-   */
-  customFetch?: CustomFetch;
-
   apiKey?: string;
   apiSecret?: string;
   apiPass?: string;
@@ -90,4 +81,16 @@ export interface RestClientOptions {
    * Look in the examples folder for a demonstration on using node's createHmac instead.
    */
   customSignMessageFn?: (message: string, secret: string) => Promise<string>;
+
+  /**
+   * Optional fetch-compatible transport instead of axios. Pass native fetch or
+   * a wrapper (e.g. for Cloudflare Workers, cache settings or an AbortSignal).
+   * Axios-only requestOptions, adapters, agents and interceptors are ignored,
+   * except timeout, which uses AbortSignal.timeout() when available.
+   * Errors thrown by customFetchFn are rethrown unchanged. Default: unset (axios).
+   */
+  customFetchFn?: (
+    url: string,
+    init: CustomFetchRequestInit,
+  ) => Promise<CustomFetchResponse>;
 }

@@ -3,14 +3,13 @@ import axios, { AxiosRequestConfig, AxiosResponse, Method } from 'axios';
 // Browser builds (via webpack) exclude this module - see webpack.config.js fallback settings
 import { Agent } from 'https';
 
+import { RestClientOptions } from '../types/rest/client.js';
 import {
-  CustomFetchRequestInit,
-  RestClientOptions,
-} from '../types/rest/client.js';
-import {
+  assertCustomFetchFnParamsSupported,
   getRestBaseUrl,
   programId,
   programKey,
+  sendCustomFetchFn,
   serializeParams,
 } from './requestUtils.js';
 import { isRawAPIResponse } from './typeGuards.js';
@@ -128,7 +127,10 @@ export default abstract class BaseRestClient {
     // NOTE: This is Node.js-only functionality. In browser environments, this code is skipped
     // as the 'https' module is excluded via webpack fallback configuration.
     // Browser connection pooling is handled automatically by the browser itself.
-    if (this.options.keepAlive && !this.options.customFetch) {
+    if (
+      this.options.keepAlive &&
+      typeof this.options.customFetchFn !== 'function'
+    ) {
       // Extract existing https agent parameters, if provided, to prevent the keepAlive flag from overwriting an existing https agent completely
       const existingHttpsAgent = this.globalRequestOptions.httpsAgent as
         | Agent
@@ -163,10 +165,12 @@ export default abstract class BaseRestClient {
 
   public postPrivate(endpoint: string, params?: any) {
     // Validate before spreading params, which can hide binary/multipart types.
-    try {
-      this.validateCustomFetchParams(params);
-    } catch (e) {
-      return Promise.reject(e);
+    if (typeof this.options.customFetchFn === 'function') {
+      try {
+        assertCustomFetchFnParamsSupported(params);
+      } catch (e) {
+        return Promise.reject(e);
+      }
     }
     return this._call(
       'POST',
@@ -191,16 +195,22 @@ export default abstract class BaseRestClient {
     params: object | undefined,
     isPublicApi: boolean,
   ): Promise<any> {
-    this.validateCustomFetchParams(params);
+    const fetchFn =
+      typeof this.options.customFetchFn === 'function'
+        ? this.options.customFetchFn
+        : undefined;
+    if (fetchFn) {
+      assertCustomFetchFnParamsSupported(params);
+    }
 
     const options: AxiosRequestConfig & {
       headers: NonNullable<AxiosRequestConfig['headers']>;
       json: boolean;
     } = {
-      ...(this.options.customFetch ? {} : this.globalRequestOptions),
+      ...(fetchFn ? {} : this.globalRequestOptions),
       timeout: this.globalRequestOptions.timeout,
       headers: {
-        ...(this.options.customFetch
+        ...(fetchFn
           ? {
               'Content-Type': 'application/json',
               Accept: 'application/json',
@@ -253,8 +263,14 @@ export default abstract class BaseRestClient {
     // });
 
     // Await fetch outside the parser's catch so caller transport errors retain identity.
-    const fetchResponse = this.options.customFetch
-      ? await this.sendCustomFetch(options)
+    const fetchResponse = fetchFn
+      ? await sendCustomFetchFn(fetchFn, {
+          url: axios.getUri(options),
+          method: options.method,
+          headers: options.headers,
+          data: options.data,
+          timeout: options.timeout,
+        })
       : undefined;
 
     return (
@@ -296,105 +312,6 @@ export default abstract class BaseRestClient {
         throw { response };
       })
       .catch((e) => this.parseException(e));
-  }
-
-  private validateCustomFetchParams(params: unknown): void {
-    if (!this.options.customFetch) {
-      return;
-    }
-
-    const pending = [params];
-    const seen = new Set<object>();
-    while (pending.length) {
-      const value = pending.pop();
-      if (
-        value === null ||
-        (typeof value !== 'object' && typeof value !== 'function') ||
-        seen.has(value)
-      ) {
-        continue;
-      }
-      seen.add(value);
-
-      const stream = value as {
-        pipe?: unknown;
-        getReader?: unknown;
-        [Symbol.asyncIterator]?: unknown;
-      };
-      if (
-        (typeof Buffer !== 'undefined' && Buffer.isBuffer(value)) ||
-        (typeof Blob !== 'undefined' && value instanceof Blob) ||
-        (typeof FormData !== 'undefined' && value instanceof FormData) ||
-        (typeof ArrayBuffer !== 'undefined' &&
-          (value instanceof ArrayBuffer || ArrayBuffer.isView(value))) ||
-        typeof stream.pipe === 'function' ||
-        typeof stream.getReader === 'function' ||
-        typeof stream[Symbol.asyncIterator] === 'function'
-      ) {
-        throw new Error(
-          'customFetch does not support binary/multipart request bodies; use the default axios transport for this endpoint',
-        );
-      }
-
-      for (const nested of Object.values(value)) {
-        pending.push(nested);
-      }
-    }
-  }
-
-  private async sendCustomFetch(options: AxiosRequestConfig): Promise<{
-    data: unknown;
-    status: number;
-    statusText: string;
-    headers: Record<string, string>;
-  }> {
-    const headers: Record<string, string> = {};
-    for (const [key, value] of Object.entries(options.headers || {})) {
-      if (value !== undefined && value !== null) {
-        headers[key] = String(value);
-      }
-    }
-    if (!Object.keys(headers).some((key) => key.toLowerCase() === 'accept')) {
-      headers.Accept = 'application/json, text/plain, */*';
-    }
-
-    const init: CustomFetchRequestInit = {
-      method: options.method!,
-      headers,
-    };
-    if (options.data !== undefined) {
-      init.body =
-        typeof options.data === 'string'
-          ? options.data
-          : JSON.stringify(options.data);
-    }
-    if (
-      options.timeout &&
-      typeof AbortSignal !== 'undefined' &&
-      typeof AbortSignal.timeout === 'function'
-    ) {
-      init.signal = AbortSignal.timeout(options.timeout);
-    }
-
-    const fetchFn = this.options.customFetch!;
-    const response = await fetchFn(axios.getUri(options), init);
-    const body = await response.text();
-    let data: unknown = body;
-    try {
-      data = JSON.parse(body);
-    } catch {
-      // Preserve non-JSON bodies, as axios does.
-    }
-    const responseHeaders: Record<string, string> = {};
-    response.headers.forEach((value, key) => {
-      responseHeaders[key.toLowerCase()] = value;
-    });
-    return {
-      data,
-      status: response.status,
-      statusText: response.statusText,
-      headers: responseHeaders,
-    };
   }
 
   private async signMessage(
