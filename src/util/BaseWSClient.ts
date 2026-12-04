@@ -560,14 +560,26 @@ export abstract class BaseWebsocketClient<
 
     // Return the shared promise immediately, even while URL resolution is pending.
     // Teardown can then reject it without waiting for getWsUrl() to finish.
-    void (async () => {
+    void this.startConnectionAttempt(wsKey, attempt, customUrl, throwOnError);
+    return deferred.promise;
+  }
+
+  private async startConnectionAttempt(
+    wsKey: TWSKey,
+    attempt: object,
+    customUrl?: string,
+    throwOnError?: boolean,
+  ): Promise<void> {
+    try {
       const url = customUrl || (await this.getWsUrl(wsKey));
       if (this.connectionAttempts.get(wsKey) !== attempt) {
         return;
       }
       const ws = this.connectToWsUrl(url, wsKey, attempt);
       this.wsStore.setWs(wsKey, ws);
-    })().catch((err) => {
+    } catch (err) {
+      // Let teardown cancel the attempt before handling the failure.
+      await Promise.resolve();
       if (this.connectionAttempts.get(wsKey) !== attempt) {
         return;
       }
@@ -583,8 +595,7 @@ export abstract class BaseWebsocketClient<
       this.setWsState(wsKey, WsConnectionStateEnum.INITIAL);
       this.reconnectWithDelay(wsKey, this.options.reconnectTimeout);
       this.emitInternalException(wsKey, error);
-    });
-    return deferred.promise;
+    }
   }
 
   private connectToWsUrl(
