@@ -1,5 +1,24 @@
 import { APIMarket } from '../shared.js';
 
+export interface CustomFetchRequestInit {
+  method: string;
+  headers: Record<string, string>;
+  body?: string;
+  signal?: AbortSignal;
+}
+
+export interface CustomFetchResponse {
+  status: number;
+  statusText: string;
+  headers: { forEach(callback: (value: string, key: string) => void): void };
+  text(): Promise<string>;
+}
+
+export type CustomFetch = (
+  url: string,
+  init: CustomFetchRequestInit,
+) => Promise<CustomFetchResponse>;
+
 export interface RestClientOptions {
   apiKey?: string;
   apiSecret?: string;
@@ -27,7 +46,21 @@ export interface RestClientOptions {
   // e.g 'https://eea.okx.com'
   baseUrl?: string;
 
-  // Default: true. whether to try and post-process request exceptions.
+  /**
+   * Default: true. Whether to post-process request exceptions.
+   *
+   * By default, HTTP/API failures reject with the raw response body with the same enumerable properties.
+   * OKX JSON errors are plain objects with `code`, `msg`, and optional `data`,
+   * not Error instances. Use isOKXAPIError() to narrow to OKXAPIError.
+   * Plain bodies with msg and no message gain a non-enumerable message equal
+   * to msg; JSON serialization is unchanged. No stack or HTTP status is added.
+   * Other rejections can include non-JSON bodies, network errors, request
+   * setup message strings, and local validation/signing errors.
+   *
+   * If false, Axios errors are rethrown unchanged. Unsuccessful responses
+   * accepted by Axios (including HTTP 200 with a nonzero code) reject with
+   * `{ response }`, containing the Axios response. No Error conversion occurs.
+   */
   parse_exceptions?: boolean;
 
   /**
@@ -48,4 +81,16 @@ export interface RestClientOptions {
    * Look in the examples folder for a demonstration on using node's createHmac instead.
    */
   customSignMessageFn?: (message: string, secret: string) => Promise<string>;
+
+  /**
+   * Optional fetch-compatible transport instead of axios. Pass native fetch or
+   * a wrapper (e.g. for Cloudflare Workers, cache settings or an AbortSignal).
+   * Axios-only requestOptions, adapters, agents and interceptors are ignored,
+   * except timeout, which uses AbortSignal.timeout() when available.
+   * Errors thrown by customFetchFn are rethrown unchanged. Default: unset (axios).
+   */
+  customFetchFn?: (
+    url: string,
+    init: CustomFetchRequestInit,
+  ) => Promise<CustomFetchResponse>;
 }

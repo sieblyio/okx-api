@@ -4,11 +4,12 @@ import axios, { AxiosRequestConfig, AxiosResponse, Method } from 'axios';
 import { Agent } from 'https';
 
 import { RestClientOptions } from '../types/rest/client.js';
-import { APIResponse } from '../types/rest/shared.js';
 import {
+  assertCustomFetchFnParamsSupported,
   getRestBaseUrl,
   programId,
   programKey,
+  sendCustomFetchFn,
   serializeParams,
 } from './requestUtils.js';
 import { isRawAPIResponse } from './typeGuards.js';
@@ -87,7 +88,7 @@ export default abstract class BaseRestClient {
     // Allow empty object
     if (hasOneCredential && !hasAllCredentials) {
       throw new Error(
-        'API Key, Secret AND Passphrase are ALL required for private enpoints',
+        'API Key, Secret AND Passphrase are ALL required for private endpoints',
       );
     }
 
@@ -126,7 +127,10 @@ export default abstract class BaseRestClient {
     // NOTE: This is Node.js-only functionality. In browser environments, this code is skipped
     // as the 'https' module is excluded via webpack fallback configuration.
     // Browser connection pooling is handled automatically by the browser itself.
-    if (this.options.keepAlive) {
+    if (
+      this.options.keepAlive &&
+      typeof this.options.customFetchFn !== 'function'
+    ) {
       // Extract existing https agent parameters, if provided, to prevent the keepAlive flag from overwriting an existing https agent completely
       const existingHttpsAgent = this.globalRequestOptions.httpsAgent as
         | Agent
@@ -160,6 +164,14 @@ export default abstract class BaseRestClient {
   }
 
   public postPrivate(endpoint: string, params?: any) {
+    // Validate before spreading params, which can hide binary/multipart types.
+    if (typeof this.options.customFetchFn === 'function') {
+      try {
+        assertCustomFetchFnParamsSupported(params);
+      } catch (e) {
+        return Promise.reject(e);
+      }
+    }
     return this._call(
       'POST',
       endpoint,
@@ -183,8 +195,29 @@ export default abstract class BaseRestClient {
     params: object | undefined,
     isPublicApi: boolean,
   ): Promise<any> {
-    const options = {
-      ...this.globalRequestOptions,
+    const fetchFn =
+      typeof this.options.customFetchFn === 'function'
+        ? this.options.customFetchFn
+        : undefined;
+    if (fetchFn) {
+      assertCustomFetchFnParamsSupported(params);
+    }
+
+    const options: AxiosRequestConfig & {
+      headers: NonNullable<AxiosRequestConfig['headers']>;
+      json: boolean;
+    } = {
+      ...(fetchFn ? {} : this.globalRequestOptions),
+      timeout: this.globalRequestOptions.timeout,
+      headers: {
+        ...(fetchFn
+          ? {
+              'Content-Type': 'application/json',
+              Accept: 'application/json',
+              ...(this.options.demoTrading ? { 'x-simulated-trading': 1 } : {}),
+            }
+          : this.globalRequestOptions.headers),
+      } as NonNullable<AxiosRequestConfig['headers']>,
       url: [this.baseUrl, endpoint].join(endpoint.startsWith('/') ? '' : '/'),
       method: method,
       json: true,
@@ -208,10 +241,6 @@ export default abstract class BaseRestClient {
       params,
     );
 
-    if (!options.headers) {
-      options.headers = {};
-    }
-
     if (!isPublicApi) {
       options.headers['OK-ACCESS-KEY'] = this.apiKey;
       options.headers['OK-ACCESS-SIGN'] = signResult.sign;
@@ -233,8 +262,28 @@ export default abstract class BaseRestClient {
     //   options,
     // });
 
-    return axios(options)
-      .then((response: AxiosResponse<APIResponse<unknown>>) => {
+    // Await fetch outside the parser's catch so caller transport errors retain identity.
+    const fetchResponse = fetchFn
+      ? await sendCustomFetchFn(fetchFn, {
+          url: axios.getUri(options),
+          method: options.method,
+          headers: options.headers,
+          data: options.data,
+          timeout: options.timeout,
+        })
+      : undefined;
+
+    return (
+      fetchResponse
+        ? fetchResponse.status >= 200 && fetchResponse.status < 300
+          ? Promise.resolve(fetchResponse)
+          : Promise.reject({
+              response: fetchResponse,
+              message: `Request failed with status code ${fetchResponse.status}`,
+            })
+        : axios(options)
+    )
+      .then((response) => {
         // Check this is an API response without an error code.
         // If so, resolve the nested data property, else throw the full response body
         if (
@@ -339,14 +388,41 @@ export default abstract class BaseRestClient {
         throw e.message;
       }
 
+      // Preserve non-axios values without changing their shape or identity.
+      if (!axios.isAxiosError(e)) {
+        throw e;
+      }
+
       // request made but no response received
-      throw e;
+      throw Object.assign(new Error(e.message), {
+        code: e.code,
+        name: e.name,
+        stack: e.stack,
+        requestOptions: this.getDiagnosticRequestOptions(),
+      });
     }
 
     // The request was made and the server responded with a status code
     // that falls out of the range of 2xx
     const response: AxiosResponse = e.response;
-    throw response.data;
+    const body = response.data;
+    if (
+      body &&
+      typeof body === 'object' &&
+      (Object.getPrototypeOf(body) === Object.prototype ||
+        Object.getPrototypeOf(body) === null) &&
+      typeof body.msg === 'string' &&
+      !('message' in body) &&
+      Object.isExtensible(body)
+    ) {
+      Object.defineProperty(body, 'message', {
+        value: body.msg,
+        enumerable: false,
+        configurable: true,
+        writable: true,
+      });
+    }
+    throw body;
     // throw {
     //   status: response.status,
     //   statusText: response.statusText,
@@ -354,5 +430,18 @@ export default abstract class BaseRestClient {
     //   headers: response.headers,
     //   requestOptions: this.options,
     // };
+  }
+
+  private getDiagnosticRequestOptions() {
+    // Only include known diagnostic settings. Credentials, custom signers,
+    // URLs (which may contain credentials), and unknown options must not leak.
+    return {
+      market: this.options.market,
+      demoTrading: this.options.demoTrading,
+      strict_param_validation: this.options.strict_param_validation,
+      parse_exceptions: this.options.parse_exceptions,
+      keepAlive: this.options.keepAlive,
+      keepAliveMsecs: this.options.keepAliveMsecs,
+    };
   }
 }

@@ -1,10 +1,23 @@
-import { APIResponse } from '../types/rest/shared.js';
+import { APIResponse, OKXAPIError } from '../types/rest/shared.js';
 import { WSAPIResponse } from '../types/websockets/ws-api.js';
 import {
   WsDataEvent,
   WsEvent,
   WsLoginEvent,
 } from '../types/websockets/ws-events.js';
+
+/** Narrow a raw OKX error body without requiring an Error instance or data. */
+export function isOKXAPIError(error: unknown): error is OKXAPIError {
+  return (
+    typeof error === 'object' &&
+    error !== null &&
+    'code' in error &&
+    typeof error.code === 'string' &&
+    error.code !== '0' &&
+    'msg' in error &&
+    typeof error.msg === 'string'
+  );
+}
 
 export function isRawAPIResponse(
   response: unknown,

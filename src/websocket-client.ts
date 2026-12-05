@@ -117,13 +117,16 @@ export class WebsocketClient extends BaseWebsocketClient<
   }
 
   /**
-   * Ensures the WS API connection is active and ready.
+   * Prepares the WS API connections and attempts authentication.
    *
    * You do not need to call this, but if you call this before making any WS API requests,
    * it can accelerate the first request (by preparing the connection in advance).
+   *
+   * Resolves with Promise.allSettled results, one per WS API connection/auth attempt.
+   * Callers must check for entries with status: 'rejected'; this promise does not
+   * reject on login failure.
    */
   public connectWSAPI(): Promise<unknown[]> {
-    /** This call automatically ensures the connection is active AND authenticated before resolving */
     return Promise.allSettled([
       this.assertIsAuthenticated(this.getMarketWsKey('private'), false),
       this.assertIsAuthenticated(this.getMarketWsKey('business'), false),
@@ -486,6 +489,10 @@ export class WebsocketClient extends BaseWebsocketClient<
         (request): request is WsAuthRequestArg => !!request,
       );
 
+      if (!authRequests.length) {
+        throw new Error('No authentication requests could be signed');
+      }
+
       const authParams: WsAuthRequest = {
         id: `${this.getNewRequestId()}`,
         op: 'login',
@@ -509,7 +516,7 @@ export class WebsocketClient extends BaseWebsocketClient<
   ): Promise<{ signature: string; timestamp: string }> {
     const { apiKey, apiSecret } = credentials;
 
-    if (!apiKey || !apiSecret) {
+    if (!apiKey || !apiSecret || !credentials.apiPass) {
       this.logger.info(
         'Cannot authenticate websocket, either api or secret missing.',
         { ...WS_LOGGER_CATEGORY, wsKey },
@@ -653,6 +660,9 @@ export class WebsocketClient extends BaseWebsocketClient<
       }
 
       if (isWsErrorEvent(msg)) {
+        if (this.getWsStore().getAuthenticationInProgressPromise(wsKey)) {
+          this.rejectAuthentication(wsKey, msg);
+        }
         this.logger.error('WS Error received', {
           ...logContext,
           wsKey,
@@ -695,6 +705,7 @@ export class WebsocketClient extends BaseWebsocketClient<
           return results;
         }
 
+        this.rejectAuthentication(wsKey, msg);
         this.logger.error('Authentication failed: ', {
           ...logContext,
           ...msg,
@@ -881,8 +892,11 @@ export class WebsocketClient extends BaseWebsocketClient<
     );
 
     // Send event
-    const throwExceptions = false;
-    this.tryWsSend(wsKey, JSON.stringify(request), throwExceptions);
+    try {
+      this.tryWsSend(wsKey, JSON.stringify(request), true);
+    } catch (error) {
+      this.getWsStore().rejectDeferredPromise(wsKey, promiseRef, error, true);
+    }
 
     this.logger.trace(
       `sendWSAPIRequest(): sent "${operation}" event with promiseRef(${promiseRef})`,

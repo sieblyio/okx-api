@@ -198,6 +198,10 @@ export default class WsStore<
       deferredPromise.reject = reject;
     });
 
+    // A deferred can reject before an asynchronous setup task returns it to a caller.
+    // Observe the original promise without changing its rejection for callers.
+    deferredPromise.promise.catch(() => undefined);
+
     const deferredPromiseStore = storeForKey.deferredPromiseStore;
 
     deferredPromiseStore[promiseRef] = deferredPromise;
@@ -266,9 +270,9 @@ export default class WsStore<
     }
   }
 
-  rejectAllDeferredPromises(wsKey: WsKey, reason: string): void {
+  rejectAllDeferredPromises(wsKey: WsKey, reason: string | Error): void {
     const storeForKey = this.get(wsKey);
-    const deferredPromiseStore = storeForKey.deferredPromiseStore;
+    const deferredPromiseStore = storeForKey?.deferredPromiseStore;
     if (!storeForKey || !deferredPromiseStore) {
       return;
     }

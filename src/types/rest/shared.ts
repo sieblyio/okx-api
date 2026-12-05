@@ -1,3 +1,12 @@
+/** Raw OKX REST error body. Not an Error instance; data may be absent. */
+export interface OKXAPIError {
+  code: string;
+  msg: string;
+  data?: unknown;
+  /** Non-enumerable convenience property added when parsing plain error bodies. */
+  message?: string;
+}
+
 export type numberInString<T = string> = T;
 
 export interface APIResponse<T> {

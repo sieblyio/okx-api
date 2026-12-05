@@ -83,6 +83,8 @@ Take a look at our dedicated [OKX API quickstart guides for major frameworks and
 npm install okx-api
 ```
 
+`@types/ws` is a types-only package; it is never bundled. It is installed as a dependency so consumers can resolve the SDK's published WebSocket types.
+
 ### Frameworks & Quickstart Guides
 
 Our complete OKX SDK supports all the major JavaScript runtimes. For maximum convenience, we've included guides to quickly get you started with the most popular runtimes. If you're not sure how to use this SDK with a runtime or framework not listed here, feel free to [open an issue on GitHub](https://github.com/sieblyio/okx-api/issues).
@@ -174,7 +176,35 @@ Create API credentials at okx
 - Requests follow the same ordering and format as the categories in the [API docs](https://www.okx.com/docs-v5/en/#rest-api).
 - Responses are parsed automatically for less nesting. Error responses are thrown in full:
   - If the response looks successful (HTTP 200 and "code" in the response body === "0"), only the `data` property is directly (without the `code`, `data` & `msg` properties).
-  - If the response looks like an error (HTTP error OR the "code" property in the response does not equal "0"), the full response is thrown (including `code` and `msg` properties). See the interface for [APIResponse<T>](./src/types/rest/shared.ts).
+  - By default, if the response looks like an error (HTTP error OR the "code" property in the response does not equal "0"), the raw response body is thrown with the same enumerable properties. An OKX JSON error is a plain object described by the exported `OKXAPIError` type (`code`, `msg`, and optional `data`); use `isOKXAPIError(error)` to narrow a caught value. Plain bodies with `msg` and no `message` gain a non-enumerable `message` equal to `msg`, so generic loggers work while `JSON.stringify` and object equality stay unchanged. These are not `Error` instances; no stack trace or HTTP status is added. The [APIResponse<T>](./src/types/rest/shared.ts) interface describes successful responses, not rejections.
+  - Rejections can also be non-JSON response bodies, network errors, request setup message strings, or local validation/signing errors. Treat caught values as `unknown` and narrow their shape before reading properties.
+  - With `parse_exceptions: false`, Axios errors are rethrown unchanged, and an unsuccessful response accepted by Axios (including HTTP 200 with a nonzero `code`) rejects with `{ response }`, where `response` is the Axios response. This option does not convert rejections into `Error` instances.
+
+### Edge runtimes / native fetch (optional)
+
+Axios remains the default. Set `customFetchFn` to use native fetch or your own wrapper:
+
+```ts
+const client = new RestClient({
+  apiKey,
+  apiSecret,
+  apiPass,
+  customFetchFn: fetch,
+});
+// Cloudflare Workers with a service binding / egress fetcher:
+const workerClient = new RestClient({
+  apiKey,
+  apiSecret,
+  apiPass,
+  customFetchFn: (url, init) => env.MY_FETCHER.fetch(url, init),
+});
+```
+
+`CustomFetch`, `CustomFetchRequestInit`, and `CustomFetchResponse` are exported structural types. Signing, response unwrapping, and parsed HTTP/OKX error bodies match the axios transport. Errors thrown by your fetch function (including network and abort errors) are rethrown unchanged. Axios-only request options, adapters, agents, and interceptors are ignored, except `timeout` (the default is five minutes), which uses `AbortSignal.timeout()` when available. Put custom headers, cache settings, or your own signal in the fetch wrapper. With `parse_exceptions: false`, HTTP errors contain `{ response, message }` and exchange errors on HTTP 200 contain `{ response }`; `response` has `data`, `status`, `statusText`, and lower-case `headers`.
+
+Runtime transport headers (e.g. User-Agent, Accept-Encoding) can differ between axios and fetch.
+
+`customFetchFn` supports string/JSON request bodies. Binary, multipart, and stream values (including nested parameters) are rejected before signing or sending; use the default axios transport for these inputs.
 
 ### Example
 
@@ -236,6 +266,7 @@ This connector includes a high-performance Node.js, TypeScript & JavaScript WebS
 - TypeScript recommended (but it is not required) for a richer experience:
   ![typescript-subscribe](./docs/images/subscribe-with-typescript.gif)
 - The ws client will automatically open connections as needed when subscribing to a channel.
+- `close()` and `closeAll()` cancel pending connection and authentication attempts, including while the WebSocket URL is resolving. Cancelled attempts reject with an `Error`; a late socket is closed without emitting `open` or `reconnected`, and a replacement connection on the same key is safe. Authentication failures reject auth and pending WS API requests with an `Error` whose `response` contains the rejection payload, and authentication can be retried. Existing request rejection reasons on socket close are preserved. Internal automatic auth/reconnect failures emit `exception` with `wsKey`; handle rejections from calls you initiate. `connectWSAPI()` resolves with `Promise.allSettled` results, one per WS API connection/auth attempt. It does not reject on login failure; callers must check for entries with `status: 'rejected'`.
 - If the connection is lost for any reason, the ws client will detect this (via the connection heartbeats). It will then:
   - Automatically teardown the dead connection.
   - Automatically respawn a fresh connection.

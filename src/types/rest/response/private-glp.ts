@@ -180,3 +180,132 @@ export interface GlpV2PerformanceHistory {
   /** Weekly assessment results. Empty array when no history available. */
   performance: GlpV2PerformanceHistoryItem[];
 }
+
+export interface GlpCEnrollmentInstrument {
+  instType: 'SPOT' | 'PERP';
+  instId: string;
+}
+
+export interface GlpCEligibleInstrument extends GlpCEnrollmentInstrument {
+  instGroup: 'G1' | 'G2' | 'G3';
+  registeredClientCount: number;
+  /** 7-day daily average platform trading volume. */
+  dailyAvgPlatTv7d: string;
+  /** 7-day average third-best ask/bid spread divided by their midpoint, in bp. */
+  b3PriceLevel: string;
+  /** 7-day average combined bid/ask quote size across levels 1-3, in USD. */
+  b3PriceQuoteSize: string;
+  /** Required minute market share as a decimal fraction. */
+  requiredMarketShare: string;
+  /** Required hourly uptime as a decimal fraction. */
+  requiredUptime: string;
+}
+
+export interface GlpCEligibleInstruments {
+  page: number;
+  pageSize: number;
+  total: number;
+  /** Zero-based offset of the current page. */
+  startIndex: number;
+  hasNextPage: boolean;
+  rows: GlpCEligibleInstrument[];
+}
+
+export interface GlpCEnrollmentResult {
+  enrolledInsts: GlpCEnrollmentInstrument[];
+  failedInsts: GlpCEnrollmentInstrument[];
+}
+
+export interface GlpCEnrollmentStatistics {
+  totalInstCount: number;
+  registeredInstCount: number;
+  /** Not necessarily totalInstCount minus registeredInstCount. */
+  availableInstCount: number;
+}
+
+export type GlpCMinuteStatus = 'QUALIFIED' | 'NOT_QUALIFIED' | '';
+
+export type GlpCAssessmentReasonCode =
+  | 'QUALIFIED'
+  | 'BELOW_THRESHOLD'
+  | 'NO_CUSTOMER_QUOTE'
+  | 'MARKET_DENOMINATOR_ZERO'
+  | 'SOURCE_DATA_MISSING'
+  | 'SOURCE_DATA_INVALID'
+  | '';
+
+export interface GlpCQuoteAssessmentLevel {
+  /** Price level, starting from 1. */
+  level: string;
+  multiplier: string;
+  bidQuoteSizeUsd: string;
+  askQuoteSizeUsd: string;
+  bidMultipliedSizeUsd: string;
+  askMultipliedSizeUsd: string;
+}
+
+/** Assessment values are strings; unavailable values are empty strings. */
+export interface GlpCMinuteAssessment {
+  instIdCode: string;
+  instType: 'SPOT' | 'PERP' | '';
+  instId: string;
+  /** Start of the minute, Unix timestamp in milliseconds. */
+  minuteTs: string;
+  /** Bilateral weighted share as a decimal fraction, to 10 decimal places. */
+  bilateralWeightedShare: string;
+  threshold: string;
+  minuteStatus: GlpCMinuteStatus;
+  reasonCode: GlpCAssessmentReasonCode;
+  participantBidOriginalQuoteSizeUsd: string;
+  participantAskOriginalQuoteSizeUsd: string;
+  participantBidWeightedQuoteSizeUsd: string;
+  participantAskWeightedQuoteSizeUsd: string;
+  levels: GlpCQuoteAssessmentLevel[];
+}
+
+export interface GlpCMinuteStatusDetail {
+  /** Start of the minute, Unix timestamp in milliseconds. */
+  minuteTs: string;
+  minuteStatus: GlpCMinuteStatus;
+  reasonCode: GlpCAssessmentReasonCode;
+}
+
+/** Assessment values are strings; unavailable values are empty strings. */
+export interface GlpCHourlyInstrumentAssessment {
+  instIdCode: string;
+  instType: 'SPOT' | 'PERP' | '';
+  instId: string;
+  /** Start of the assessment hour, Unix timestamp in milliseconds. */
+  assessmentHour: string;
+  instGroup: 'G1' | 'G2' | 'G3' | '';
+  threshold: string;
+  /** Required hourly uptime as a decimal fraction. */
+  requiredHourlyUptime: string;
+  qualifiedMinutes: string;
+  notQualifiedMinutes: string;
+  /** qualifiedMinutes divided by 60, to 10 decimal places. */
+  hourlyUptime: string;
+  hourStatus: 'QUALIFIED' | 'NOT_QUALIFIED' | 'DELAYED' | '';
+  /** Intended effective hour, Unix timestamp in milliseconds. */
+  intendedEffectiveHour: string;
+  /** Finalization time, Unix timestamp in milliseconds. Empty when DELAYED. */
+  finalizedAt: string;
+  minuteStatusDetail: GlpCMinuteStatusDetail[];
+}
+
+/** Assessment values are strings; unavailable values are empty strings. */
+export interface GlpCHourlyAssessmentSummary {
+  /** Start of the assessment hour, Unix timestamp in milliseconds. */
+  assessmentHour: string;
+  /** Perpetuals, including X-Perp, are returned as SWAP. */
+  instType: 'SPOT' | 'SWAP' | '';
+  state: 'in_progress' | 'finalized' | 'delayed' | '';
+  registeredInstCount: string;
+  qualifiedInstCount: string;
+  /** qualifiedInstCount divided by registeredInstCount, to 10 decimal places. */
+  qualifiedInstRatio: string;
+  /** Calculated tier, not confirmation of applied fees. Empty if fewer than 10 or unknown. */
+  tier: '1' | '2' | '3' | '4' | '';
+  /** Intended effective hour, Unix timestamp in milliseconds. */
+  intendedEffectiveHour: string;
+}

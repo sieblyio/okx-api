@@ -88,6 +88,12 @@ import {
   WithdrawRequest,
 } from './types/rest/request/funding.js';
 import {
+  EnrollGlpCInstrumentsRequest,
+  GetGlpCEligibleInstrumentsRequest,
+  GetGlpCEnrollmentStatisticsRequest,
+  GetGlpCHourlyAssessmentSummaryRequest,
+  GetGlpCHourlyInstrumentAssessmentRequest,
+  GetGlpCMinuteAssessmentRequest,
   GetGlpHistoricalPerformanceRequest,
   GetGlpV2AssessmentDetailsRequest,
   GetGlpV2PerformanceHistoryRequest,
@@ -313,6 +319,12 @@ import {
   WithdrawResponse,
 } from './types/rest/response/private-funding.js';
 import {
+  GlpCEligibleInstruments,
+  GlpCEnrollmentResult,
+  GlpCEnrollmentStatistics,
+  GlpCHourlyAssessmentSummary,
+  GlpCHourlyInstrumentAssessment,
+  GlpCMinuteAssessment,
   GlpHistoricalPerformanceItem,
   GlpTodayPerformance,
   GlpV2AssessmentDetails,
@@ -3287,6 +3299,82 @@ export class RestClient extends BaseRestClient {
     params: GetGlpV2PerformanceHistoryRequest,
   ): Promise<GlpV2PerformanceHistory[]> {
     return this.getPrivate('/api/v5/users/glp/v2/history/performance', params);
+  }
+
+  /**
+   *
+   * GLP-C API
+   * @see https://www.okx.com/docs-v5/en/#global-liquidity-program-glp-c
+   *
+   */
+
+  /**
+   * Beta. Get eligible GLP-C instruments, registration counts, and qualification requirements.
+   * @see GET /api/v5/users/glp-c/instruments
+   */
+  getGlpCEligibleInstruments(
+    params: GetGlpCEligibleInstrumentsRequest,
+  ): Promise<GlpCEligibleInstruments> {
+    return this.getPrivate('/api/v5/users/glp-c/instruments', params);
+  }
+
+  /**
+   * Beta. Enroll instruments in GLP-C for the authenticated participant, effective from the current minute.
+   * @see POST /api/v5/users/glp-c/enroll-instruments
+   */
+  enrollGlpCInstruments(
+    params: EnrollGlpCInstrumentsRequest,
+  ): Promise<GlpCEnrollmentResult> {
+    return this.postPrivate('/api/v5/users/glp-c/enroll-instruments', params);
+  }
+
+  /**
+   * Beta. Get total, registered, and open-for-registration GLP-C instrument counts.
+   * @see GET /api/v5/users/glp-c/enroll/stats
+   */
+  getGlpCEnrollmentStatistics(
+    params: GetGlpCEnrollmentStatisticsRequest,
+  ): Promise<GlpCEnrollmentStatistics> {
+    return this.getPrivate('/api/v5/users/glp-c/enroll/stats', params);
+  }
+
+  /**
+   * Beta. Get minute assessment results and quote sizes by price level for one GLP-C instrument.
+   * @see GET /api/v5/users/glp-c/quote-assessment/minute
+   */
+  getGlpCMinuteAssessment(
+    params: GetGlpCMinuteAssessmentRequest,
+  ): Promise<GlpCMinuteAssessment[]> {
+    return this.getPrivate(
+      '/api/v5/users/glp-c/quote-assessment/minute',
+      params,
+    );
+  }
+
+  /**
+   * Beta. Get hourly qualification results for one GLP-C instrument, excluding the current hour.
+   * @see GET /api/v5/users/glp-c/quote-assessment/hour/instrument
+   */
+  getGlpCHourlyInstrumentAssessment(
+    params: GetGlpCHourlyInstrumentAssessmentRequest,
+  ): Promise<GlpCHourlyInstrumentAssessment[]> {
+    return this.getPrivate(
+      '/api/v5/users/glp-c/quote-assessment/hour/instrument',
+      params,
+    );
+  }
+
+  /**
+   * Beta. Get hourly qualified instrument counts and calculated GLP-C tiers.
+   * @see GET /api/v5/users/glp-c/quote-assessment/hour/summary
+   */
+  getGlpCHourlyAssessmentSummary(
+    params: GetGlpCHourlyAssessmentSummaryRequest,
+  ): Promise<GlpCHourlyAssessmentSummary[]> {
+    return this.getPrivate(
+      '/api/v5/users/glp-c/quote-assessment/hour/summary',
+      params,
+    );
   }
 
   /**
