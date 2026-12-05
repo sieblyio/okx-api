@@ -451,9 +451,11 @@ export abstract class BaseWebsocketClient<
     const ws = this.getWs(wsKey);
     // Preserve the existing close rejection for requests on an existing socket.
     this.wsStore.rejectAllDeferredPromises(wsKey, ws ? 'disconnected' : error);
-    if (!ws) {
+    if (!ws || ws.readyState === WebSocket.CONNECTING) {
       this.connectionAttempts.delete(wsKey);
       this.wsStore.delete(wsKey);
+    }
+    if (!ws) {
       return;
     }
     ws.close();
