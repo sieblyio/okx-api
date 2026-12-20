@@ -3,8 +3,6 @@ export interface OKXAPIError {
   code: string;
   msg: string;
   data?: unknown;
-  /** Non-enumerable convenience property added when parsing plain error bodies. */
-  message?: string;
 }
 
 export type numberInString<T = string> = T;

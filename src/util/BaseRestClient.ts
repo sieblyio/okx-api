@@ -402,24 +402,7 @@ export default abstract class BaseRestClient {
     // The request was made and the server responded with a status code
     // that falls out of the range of 2xx
     const response: AxiosResponse = e.response;
-    const body = response.data;
-    if (
-      body &&
-      typeof body === 'object' &&
-      (Object.getPrototypeOf(body) === Object.prototype ||
-        Object.getPrototypeOf(body) === null) &&
-      typeof body.msg === 'string' &&
-      !('message' in body) &&
-      Object.isExtensible(body)
-    ) {
-      Object.defineProperty(body, 'message', {
-        value: body.msg,
-        enumerable: false,
-        configurable: true,
-        writable: true,
-      });
-    }
-    throw body;
+    throw response.data;
     // throw {
     //   status: response.status,
     //   statusText: response.statusText,
