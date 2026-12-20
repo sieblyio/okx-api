@@ -149,6 +149,78 @@ Files
 ================================================================
 
 ================
+File: examples/Auth/fasterHmacSign.ts
+================
+import { createHmac } from 'crypto';
+⋮----
+import {
+  DefaultLogger,
+  RestClient,
+  WebsocketClient,
+} from '../../src/index.js';
+⋮----
+// or
+// import { createHmac } from 'crypto';
+// import { DefaultLogger, RestClient, WebsocketClient } from 'okx-api';
+⋮----
+/**
+ * Injecting a custom signMessage function.
+ *
+ * As of version 3.0.0 of the okx-api Node.js/TypeScript/JavaScript
+ * SDK for OKX, the SDK uses the Web Crypto API for signing requests.
+ * While it is compatible with Node and Browser environments, it is
+ * slightly slower than using Node's native crypto module (only
+ * available in backend Node environments).
+ *
+ * For latency sensitive users, you can inject the previous node crypto sign
+ * method (or your own even faster implementation), if this change affects you.
+ *
+ * This example demonstrates how to inject a custom sign function, to achieve
+ * the same peformance as seen before the Web Crypto API was introduced.
+ *
+ * For context on standard usage, the "signMessage" function is used:
+ * - During every single API call
+ * - After opening a new private WebSocket connection
+ */
+⋮----
+// If running from CLI in unix, you can pass env vars as such:
+// API_KEY_COM='lkm12n3-2ba3-1mxf-fn13-lkm12n3a' API_SECRET_COM='035B2B9637E1BDFFEE2646BFBDDB8CE4' API_PASSPHRASE_COM='ComplexPa$$!23$5^' ts-node examples/rest-private-trade.ts
+⋮----
+// note the single quotes, preventing special characters such as $ from being incorrectly passed
+⋮----
+// apiKey: 'apiKeyHere',
+⋮----
+// apiSecret: 'apiSecretHere',
+⋮----
+// apiPass: 'apiPassHere',
+/**
+   * Overkill in almost every case, but if you need any optimisation available,
+   * you can inject a faster sign mechanism such as node's native createHmac:
+   */
+⋮----
+// Optional, uncomment the "trace" override to log a lot more info about what the WS client is doing
+⋮----
+// trace: (...params) => console.log('trace', ...params),
+⋮----
+// For private topics, include one or more accounts in an array. Otherwise only public topics will work
+⋮----
+/**
+     * Overkill in almost every case, but if you need any optimisation available,
+     * you can inject a faster sign mechanism such as node's native createHmac:
+     */
+⋮----
+function setWsClientEventListeners(
+  websocketClient: WebsocketClient,
+  accountRef: string,
+): Promise<void>
+⋮----
+// console.log('raw message received ', JSON.stringify(data, null, 2));
+⋮----
+// Simple promise to ensure we're subscribed before trying anything else
+⋮----
+// Start trading
+
+================
 File: examples/Rest/app.okx.com.ts
 ================
 import { RestClient, WebsocketClient } from '../../src/index.js';
@@ -3664,78 +3736,6 @@ File: tsconfig.linting.json
     "webpack/webpack.config.ts"
   ]
 }
-
-================
-File: examples/Auth/fasterHmacSign.ts
-================
-import { createHmac } from 'crypto';
-⋮----
-import {
-  DefaultLogger,
-  RestClient,
-  WebsocketClient,
-} from '../../src/index.js';
-⋮----
-// or
-// import { createHmac } from 'crypto';
-// import { DefaultLogger, RestClient, WebsocketClient } from 'okx-api';
-⋮----
-/**
- * Injecting a custom signMessage function.
- *
- * As of version 3.0.0 of the okx-api Node.js/TypeScript/JavaScript
- * SDK for OKX, the SDK uses the Web Crypto API for signing requests.
- * While it is compatible with Node and Browser environments, it is
- * slightly slower than using Node's native crypto module (only
- * available in backend Node environments).
- *
- * For latency sensitive users, you can inject the previous node crypto sign
- * method (or your own even faster implementation), if this change affects you.
- *
- * This example demonstrates how to inject a custom sign function, to achieve
- * the same peformance as seen before the Web Crypto API was introduced.
- *
- * For context on standard usage, the "signMessage" function is used:
- * - During every single API call
- * - After opening a new private WebSocket connection
- */
-⋮----
-// If running from CLI in unix, you can pass env vars as such:
-// API_KEY_COM='lkm12n3-2ba3-1mxf-fn13-lkm12n3a' API_SECRET_COM='035B2B9637E1BDFFEE2646BFBDDB8CE4' API_PASSPHRASE_COM='ComplexPa$$!23$5^' ts-node examples/rest-private-trade.ts
-⋮----
-// note the single quotes, preventing special characters such as $ from being incorrectly passed
-⋮----
-// apiKey: 'apiKeyHere',
-⋮----
-// apiSecret: 'apiSecretHere',
-⋮----
-// apiPass: 'apiPassHere',
-/**
-   * Overkill in almost every case, but if you need any optimisation available,
-   * you can inject a faster sign mechanism such as node's native createHmac:
-   */
-⋮----
-// Optional, uncomment the "trace" override to log a lot more info about what the WS client is doing
-⋮----
-// trace: (...params) => console.log('trace', ...params),
-⋮----
-// For private topics, include one or more accounts in an array. Otherwise only public topics will work
-⋮----
-/**
-     * Overkill in almost every case, but if you need any optimisation available,
-     * you can inject a faster sign mechanism such as node's native createHmac:
-     */
-⋮----
-function setWsClientEventListeners(
-  websocketClient: WebsocketClient,
-  accountRef: string,
-): Promise<void>
-⋮----
-// console.log('raw message received ', JSON.stringify(data, null, 2));
-⋮----
-// Simple promise to ensure we're subscribed before trying anything else
-⋮----
-// Start trading
 
 ================
 File: src/types/rest/request/convert.ts
@@ -8484,141 +8484,6 @@ export interface GetInsuranceFundRequest {
 }
 
 ================
-File: src/types/rest/shared.ts
-================
-/** Raw OKX REST error body. Not an Error instance; data may be absent. */
-export interface OKXAPIError {
-  code: string;
-  msg: string;
-  data?: unknown;
-  /** Non-enumerable convenience property added when parsing plain error bodies. */
-  message?: string;
-}
-⋮----
-/** Non-enumerable convenience property added when parsing plain error bodies. */
-⋮----
-export type numberInString<T = string> = T;
-⋮----
-export interface APIResponse<T> {
-  code: '0';
-  msg: '';
-  data: T;
-}
-⋮----
-export type AlgoOrderType =
-  | 'conditional'
-  | 'oco'
-  | 'trigger'
-  | 'move_order_stop'
-  | 'iceberg'
-  | 'twap'
-  | 'chase';
-⋮----
-export type AlgoOrderState =
-  | 'live'
-  | 'pause'
-  | 'partially_effective'
-  | 'effective'
-  | 'canceled'
-  | 'order_failed'
-  | 'partially_failed';
-⋮----
-export type AlgoPositionSide = 'long' | 'short';
-⋮----
-export type ContractGridDirection = 'long' | 'short' | 'neutral';
-⋮----
-export type GridAlgoSubOrderType = 'live' | 'filled';
-⋮----
-export type InstrumentType =
-  | 'SPOT'
-  | 'MARGIN'
-  | 'SWAP'
-  | 'FUTURES'
-  | 'OPTION'
-  | 'EVENTS';
-⋮----
-export type MarginMode = 'cross' | 'isolated';
-⋮----
-export type OrderSide = 'buy' | 'sell';
-⋮----
-export type OrderType =
-  | 'market'
-  | 'limit'
-  | 'post_only'
-  | 'fok'
-  | 'ioc'
-  | 'optimal_limit_ioc'
-  | 'mmp'
-  | 'mmp_and_post_only'
-  /** @deprecated Use `rpi`. ELP alias accepted until 2026-10-31. */
-  | 'elp'
-  /** RPI maker (replaces `elp`; ELP alias accepted until 2026-10-31) */
-  | 'rpi';
-⋮----
-/** @deprecated Use `rpi`. ELP alias accepted until 2026-10-31. */
-⋮----
-/** RPI maker (replaces `elp`; ELP alias accepted until 2026-10-31) */
-⋮----
-export type OrderState =
-  | 'canceled'
-  | 'live'
-  | 'partially_filled'
-  | 'filled'
-  | 'mmp_canceled';
-⋮----
-export type PositionSide = 'net' | 'long' | 'short';
-⋮----
-export type PriceTriggerType = 'last' | 'index' | 'mark';
-⋮----
-export interface RFQLeg {
-  instId: string;
-  sz: string;
-  side: OrderSide;
-  tgtCcy?: string;
-}
-⋮----
-export interface RFQQuoteLegExtended {
-  px: string;
-  sz: string;
-  instId: string;
-  side: string;
-  fee: string;
-  feeCcy: string;
-  tradeId: string;
-}
-⋮----
-export type TradeMode = 'cross' | 'isolated' | 'cash' | 'spot_isolated';
-⋮----
-export interface TimestampObject {
-  ts: numberInString;
-}
-⋮----
-export interface Pagination {
-  after?: string;
-  before?: string;
-  limit?: string;
-}
-⋮----
-export type PosMode = 'long_short_mode' | 'net_mode';
-⋮----
-export type AccountLevel = '1' | '2' | '3' | '4';
-⋮----
-export type WithdrawState =
-  | '-3'
-  | '-2'
-  | '-1'
-  | '0'
-  | '1'
-  | '2'
-  | '4'
-  | '5'
-  | '6'
-  | '8'
-  | '9'
-  | '10'
-  | '12';
-
-================
 File: src/types/websockets/ws-api-request.ts
 ================
 import type {
@@ -8792,333 +8657,135 @@ File: src/index.ts
 //
 
 ================
-File: src/websocket-client.ts
+File: src/types/rest/shared.ts
 ================
-/* eslint-disable @typescript-eslint/no-unsafe-declaration-merging */
-⋮----
-import { APICredentials } from './types/shared.js';
-import {
-  WsAPIOperationResponseMap,
-  WSAPIRequestFlags,
-  WSAPIRequestOKX,
-  WsAPITopicRequestParamMap,
-  WsAPIWsKeyTopicMap,
-  WsAuthRequest,
-  WSOperation,
-  WsRequestOperationOKX,
-} from './types/websockets/ws-api.js';
-import { MessageEventLike, WsDataEvent } from './types/websockets/ws-events.js';
-import { WSClientConfigurableOptions } from './types/websockets/ws-general.js';
-import {
-  WsAuthRequestArg,
-  WsChannelSubUnSubRequestArg,
-} from './types/websockets/ws-request.js';
-import {
-  BaseWebsocketClient,
-  EmittableEvent,
-  MidflightWsRequestEvent,
-  WSClientEventMap,
-} from './util/BaseWSClient.js';
-import { DefaultLogger } from './util/logger.js';
-import {
-  isConnCountEvent,
-  isWSAPIResponse,
-  isWsDataEvent,
-  isWsErrorEvent,
-  isWsLoginEvent,
-  isWsSubscribeEvent,
-  isWsUnsubscribeEvent,
-  neverGuard,
-} from './util/typeGuards.js';
-import {
-  SignAlgorithm,
-  SignEncodeMethod,
-  signMessage,
-} from './util/webCryptoAPI.js';
-import {
-  getDemoWsKey,
-  getPromiseRefForWSAPIRequest,
-  getWsKeyForMarket,
-  getWsKeyForTopicChannel,
-  getWsUrlForWsKey,
-  isWsPong,
-  PRIVATE_WS_KEYS,
-  PUBLIC_WS_KEYS,
-  requiresWSAPITag,
-  validateWSAPITag,
-  WS_EVENT_CODE_ENUM,
-  WS_KEY_MAP,
-  WS_LOGGER_CATEGORY,
-  WsKey,
-  WsTopicRequest,
-} from './util/websocket-util.js';
-import { WSConnectedResult } from './util/WsStore.types.js';
-⋮----
-// Type safety for on and emit handlers: https://stackoverflow.com/a/61609010/880837
-export declare interface WebsocketClient {
-  on<U extends keyof WSClientEventMap<WsKey, WsDataEvent>>(
-    event: U,
-    listener: WSClientEventMap<WsKey>[U],
-  ): this;
-
-  emit<U extends keyof WSClientEventMap<WsKey, WsDataEvent>>(
-    event: U,
-    ...args: Parameters<WSClientEventMap<WsKey>[U]>
-  ): boolean;
+/** Raw OKX REST error body. Not an Error instance; data may be absent. */
+export interface OKXAPIError {
+  code: string;
+  msg: string;
+  data?: unknown;
 }
 ⋮----
-on<U extends keyof WSClientEventMap<WsKey, WsDataEvent>>(
-    event: U,
-    listener: WSClientEventMap<WsKey>[U],
-  ): this;
+export type numberInString<T = string> = T;
 ⋮----
-emit<U extends keyof WSClientEventMap<WsKey, WsDataEvent>>(
-    event: U,
-    ...args: Parameters<WSClientEventMap<WsKey>[U]>
-  ): boolean;
+export interface APIResponse<T> {
+  code: '0';
+  msg: '';
+  data: T;
+}
 ⋮----
-export class WebsocketClient extends BaseWebsocketClient<
+export type AlgoOrderType =
+  | 'conditional'
+  | 'oco'
+  | 'trigger'
+  | 'move_order_stop'
+  | 'iceberg'
+  | 'twap'
+  | 'chase';
 ⋮----
-constructor(options?: WSClientConfigurableOptions, logger?: DefaultLogger)
+export type AlgoOrderState =
+  | 'live'
+  | 'pause'
+  | 'partially_effective'
+  | 'effective'
+  | 'canceled'
+  | 'order_failed'
+  | 'partially_failed';
 ⋮----
-/**
-   * Request connection of all dependent (public & private) websockets, instead of waiting for automatic connection by library
-   */
-public connectAll(): Promise<WSConnectedResult | undefined>[]
+export type AlgoPositionSide = 'long' | 'short';
 ⋮----
-public connectPublic(
-    businessEndpoint?: boolean,
-  ): Promise<WSConnectedResult | undefined>
+export type ContractGridDirection = 'long' | 'short' | 'neutral';
 ⋮----
-public connectPrivate(
-    businessEndpoint?: boolean,
-  ): Promise<WSConnectedResult | undefined>
+export type GridAlgoSubOrderType = 'live' | 'filled';
 ⋮----
-/**
-   * Prepares the WS API connections and attempts authentication.
-   *
-   * You do not need to call this, but if you call this before making any WS API requests,
-   * it can accelerate the first request (by preparing the connection in advance).
-   *
-   * Resolves with Promise.allSettled results, one per WS API connection/auth attempt.
-   * Callers must check for entries with status: 'rejected'; this promise does not
-   * reject on login failure.
-   */
-public connectWSAPI(): Promise<unknown[]>
+export type InstrumentType =
+  | 'SPOT'
+  | 'MARGIN'
+  | 'SWAP'
+  | 'FUTURES'
+  | 'OPTION'
+  | 'EVENTS';
 ⋮----
-/**
-   * Subscribe to topics & track/persist them. They will be automatically resubscribed to if the connection drops/reconnects.
-   * @param wsEvents topic or list of topics
-   * @param isPrivateTopic optional - the library will try to detect private topics, you can use this to mark a topic as private (if the topic isn't recognised yet)
-   */
-public subscribe(
-    wsEvents: WsChannelSubUnSubRequestArg[] | WsChannelSubUnSubRequestArg,
-    isPrivateTopic?: boolean,
-  ): Promise<unknown>[]
+export type MarginMode = 'cross' | 'isolated';
 ⋮----
-// Format and batch topic requests by WsKey (resolved dynamically)
+export type OrderSide = 'buy' | 'sell';
 ⋮----
-// Arrange into per-wsKey sorted lists
+export type OrderType =
+  | 'market'
+  | 'limit'
+  | 'post_only'
+  | 'fok'
+  | 'ioc'
+  | 'optimal_limit_ioc'
+  | 'mmp'
+  | 'mmp_and_post_only'
+  /** @deprecated Use `rpi`. ELP alias accepted until 2026-10-31. */
+  | 'elp'
+  /** RPI maker (replaces `elp`; ELP alias accepted until 2026-10-31) */
+  | 'rpi';
 ⋮----
-/**
-   * Unsubscribe from topics & remove them from memory. They won't be re-subscribed to if the connection reconnects.
-   * @param wsTopics topic or list of topics
-   * @param isPrivateTopic optional - the library will try to detect private topics, you can use this to mark a topic as private (if the topic isn't recognised yet)
-   */
-public unsubscribe(
-    wsEvents: WsChannelSubUnSubRequestArg[] | WsChannelSubUnSubRequestArg,
-    isPrivateTopic?: boolean,
-  )
+/** @deprecated Use `rpi`. ELP alias accepted until 2026-10-31. */
 ⋮----
-// Format and batch topic requests by WsKey (resolved dynamically)
+/** RPI maker (replaces `elp`; ELP alias accepted until 2026-10-31) */
 ⋮----
-// Arrange into per-wsKey sorted lists
+export type OrderState =
+  | 'canceled'
+  | 'live'
+  | 'partially_filled'
+  | 'filled'
+  | 'mmp_canceled';
 ⋮----
-/**
-   *
-   *
-   * Internal methods required to integrate with the BaseWSClient
-   *
-   *
-   */
+export type PositionSide = 'net' | 'long' | 'short';
 ⋮----
-public getMarketWsKey(type: 'private' | 'business'): WsKey
+export type PriceTriggerType = 'last' | 'index' | 'mark';
 ⋮----
-// returns private or business ws key for the active api market
-// defaults to global
-// automatically resolves to demo trading wsKeys under the hood (WSClient)
+export interface RFQLeg {
+  instId: string;
+  sz: string;
+  side: OrderSide;
+  tgtCcy?: string;
+}
 ⋮----
-protected sendPingEvent(wsKey: WsKey): void
+export interface RFQQuoteLegExtended {
+  px: string;
+  sz: string;
+  instId: string;
+  side: string;
+  fee: string;
+  feeCcy: string;
+  tradeId: string;
+}
 ⋮----
-protected sendPongEvent(wsKey: WsKey): void
+export type TradeMode = 'cross' | 'isolated' | 'cash' | 'spot_isolated';
 ⋮----
-protected isWsPing(data: any): boolean
+export interface TimestampObject {
+  ts: numberInString;
+}
 ⋮----
-protected isWsPong(data: any): boolean
+export interface Pagination {
+  after?: string;
+  before?: string;
+  limit?: string;
+}
 ⋮----
-protected isPrivateTopicRequest(
-    _request: WsTopicRequest<string>,
-    wsKey: WsKey,
-  ): boolean
+export type PosMode = 'long_short_mode' | 'net_mode';
 ⋮----
-protected getPrivateWSKeys(): WsKey[]
+export type AccountLevel = '1' | '2' | '3' | '4';
 ⋮----
-protected isAuthOnConnectWsKey(wsKey: WsKey): boolean
-⋮----
-protected async getWsUrl(wsKey: WsKey): Promise<string>
-⋮----
-protected getMaxTopicsPerSubscribeEvent(): number | null
-⋮----
-/**
-   * @returns one or more correctly structured request events for performing a operations over WS. This can vary per exchange spec.
-   */
-protected async getWsRequestEvents(
-    operation: WSOperation,
-    requests: WsTopicRequest<string, object>[],
-  ): Promise<MidflightWsRequestEvent<WsRequestOperationOKX<object>>[]>
-⋮----
-// Previously used to track topics in a request. Keeping this for subscribe/unsubscribe requests, no need for incremental values
-⋮----
-/**
-      {
-        "op":"subscribe",
-        "args":[
-            {
-              "channel": "tickers",
-              "instId": "BTC-USDT"
-            },
-            {
-              "channel": "tickers",
-              "instId": "BTC-USDT"
-            }
-        ]
-      }
-    */
-⋮----
-// const request = {
-//   topic: 'tickers',
-//   payload: { instId: 'BTC-USDT' },
-// };
-// becomes:
-// const request = {
-//   channel: 'ticker',
-//   instId: 'BTC-USDT',
-// };
-⋮----
-private async signMessage(
-    paramsStr: string,
-    secret: string,
-    method: SignEncodeMethod,
-    algorithm: SignAlgorithm,
-  ): Promise<string>
-⋮----
-protected async getWsAuthRequestEvent(
-    wsKey: WsKey,
-    skipIsPublicWsKeyCheck: boolean,
-  ): Promise<WsRequestOperationOKX<WsAuthRequestArg> | null>
-⋮----
-// Filter out failed accounts
-⋮----
-private async getWsAuthSignature(
-    wsKey: WsKey,
-    credentials: APICredentials,
-  ): Promise<{ signature: string; timestamp: string }>
-⋮----
-// const signatureExpiresAt = timestamp + 5;
-⋮----
-/**
-   * Abstraction called to sort ws events into emittable event types (response to a request, data update, etc)
-   */
-protected resolveEmittableEvents(
-    wsKey: WsKey,
-    event: MessageEventLike,
-  ): EmittableEvent[]
-⋮----
-/**
-       * WS API response handling
-       */
-⋮----
-// const eg1 = {
-//   id: '2',
-//   op: 'order',
-//   code: '1',
-//   msg: '',
-//   data: [
-//     {
-//       tag: '159881cb7207BCDE',
-//       ts: '1753783406701',
-//       ordId: '',
-//       clOrdId: '',
-//       sCode: '51008',
-//       sMsg: 'Order failed. Insufficient USDT balance in account.',
-//     },
-//   ],
-//   inTime: '1753783406701275',
-//   outTime: '1753783406702251',
-//   wsKey: 'prodPrivate',
-// };
-⋮----
-// check getPromiseRefForWSAPIRequest
-⋮----
-// WS API Success
-⋮----
-// messageType: typeof msg,
-// messageString: JSON.stringify(msg),
-⋮----
-// Successfully authenticated
-⋮----
-// this.logger.trace(`Ws subscribe reply:`, { ...msg, wsKey });
-⋮----
-// Queue immediate reconnection workflow
-⋮----
-// Emit notice to client for visibility
-⋮----
-// messageType: typeof msg,
-// messageString: JSON.stringify(msg),
-⋮----
-// fallback emit anyway
-⋮----
-/**
-   * OKX supports order placement via WebSockets. This is the WS API:
-   * https://www.okx.com/docs-v5/en/#order-book-trading-trade-ws-place-order
-   *
-   * For convenient promise-wrapped usage of the WS API, instance the WebsocketAPIClient class exported by this SDK.
-   *
-   * For demo trading, set demoTrading:true in the WS Client config.
-   *
-   * @returns a promise that resolves/rejects when a matching response arrives
-   */
-async sendWSAPIRequest<
-    TWSKey extends keyof WsAPIWsKeyTopicMap,
-    TWSOperation extends WsAPIWsKeyTopicMap[TWSKey],
-    TWSParams extends WsAPITopicRequestParamMap[TWSOperation],
-    TWSAPIResponse extends
-      WsAPIOperationResponseMap[TWSOperation] = WsAPIOperationResponseMap[TWSOperation],
-  >(
-    rawWsKey: WsKey,
-    operation: TWSOperation,
-    params: TWSParams & { signRequest?: boolean },
-    requestFlags?: WSAPIRequestFlags,
-  ): Promise<TWSAPIResponse>
-⋮----
-// If demo trading, enforce demo wskey for WS API calls
-⋮----
-// Ensure "args" is always wrapped as array
-⋮----
-// Store deferred promise, resolved within the "resolveEmittableEvents" method while parsing incoming events
-⋮----
-// Enriched WS API response includes wsKey & the request that was connected to the response
-type DeferredWSAPIResponse = TWSAPIResponse & {
-      request: WSAPIRequestOKX<object> & { wsKey: WsKey };
-    };
-⋮----
-// Enrich returned promise with request context for easier debugging
-⋮----
-// throw e;
-⋮----
-// Send event
-⋮----
-// Return deferred promise, so caller can await this call
+export type WithdrawState =
+  | '-3'
+  | '-2'
+  | '-1'
+  | '0'
+  | '1'
+  | '2'
+  | '4'
+  | '5'
+  | '6'
+  | '8'
+  | '9'
+  | '10'
+  | '12';
 
 ================
 File: src/types/websockets/ws-request.ts
@@ -9441,6 +9108,329 @@ export type WsChannelSubUnSubRequestArg =
   | WsPublicChannelArgStatus
   | WsPublicChannelArgLiquidationOrders
   | WsPublicChannelArgEventContractMarkets;
+
+================
+File: src/websocket-client.ts
+================
+/* eslint-disable @typescript-eslint/no-unsafe-declaration-merging */
+⋮----
+import { APICredentials } from './types/shared.js';
+import {
+  WsAPIOperationResponseMap,
+  WSAPIRequestFlags,
+  WSAPIRequestOKX,
+  WsAPITopicRequestParamMap,
+  WsAPIWsKeyTopicMap,
+  WsAuthRequest,
+  WSOperation,
+  WsRequestOperationOKX,
+} from './types/websockets/ws-api.js';
+import { MessageEventLike, WsDataEvent } from './types/websockets/ws-events.js';
+import { WSClientConfigurableOptions } from './types/websockets/ws-general.js';
+import {
+  WsAuthRequestArg,
+  WsChannelSubUnSubRequestArg,
+} from './types/websockets/ws-request.js';
+import {
+  BaseWebsocketClient,
+  EmittableEvent,
+  MidflightWsRequestEvent,
+  WSClientEventMap,
+} from './util/BaseWSClient.js';
+import { DefaultLogger } from './util/logger.js';
+import {
+  isConnCountEvent,
+  isWSAPIResponse,
+  isWsDataEvent,
+  isWsErrorEvent,
+  isWsLoginEvent,
+  isWsSubscribeEvent,
+  isWsUnsubscribeEvent,
+  neverGuard,
+} from './util/typeGuards.js';
+import {
+  SignAlgorithm,
+  SignEncodeMethod,
+  signMessage,
+} from './util/webCryptoAPI.js';
+import {
+  getDemoWsKey,
+  getPromiseRefForWSAPIRequest,
+  getWsKeyForMarket,
+  getWsKeyForTopicChannel,
+  getWsUrlForWsKey,
+  isWsPong,
+  PRIVATE_WS_KEYS,
+  PUBLIC_WS_KEYS,
+  requiresWSAPITag,
+  validateWSAPITag,
+  WS_EVENT_CODE_ENUM,
+  WS_KEY_MAP,
+  WS_LOGGER_CATEGORY,
+  WsKey,
+  WsTopicRequest,
+} from './util/websocket-util.js';
+import { WSConnectedResult } from './util/WsStore.types.js';
+⋮----
+// Type safety for on and emit handlers: https://stackoverflow.com/a/61609010/880837
+export declare interface WebsocketClient {
+  on<U extends keyof WSClientEventMap<WsKey, WsDataEvent>>(
+    event: U,
+    listener: WSClientEventMap<WsKey>[U],
+  ): this;
+
+  emit<U extends keyof WSClientEventMap<WsKey, WsDataEvent>>(
+    event: U,
+    ...args: Parameters<WSClientEventMap<WsKey>[U]>
+  ): boolean;
+}
+⋮----
+on<U extends keyof WSClientEventMap<WsKey, WsDataEvent>>(
+    event: U,
+    listener: WSClientEventMap<WsKey>[U],
+  ): this;
+⋮----
+emit<U extends keyof WSClientEventMap<WsKey, WsDataEvent>>(
+    event: U,
+    ...args: Parameters<WSClientEventMap<WsKey>[U]>
+  ): boolean;
+⋮----
+export class WebsocketClient extends BaseWebsocketClient<
+⋮----
+constructor(options?: WSClientConfigurableOptions, logger?: DefaultLogger)
+⋮----
+/**
+   * Request connection of all dependent (public & private) websockets, instead of waiting for automatic connection by library
+   */
+public connectAll(): Promise<WSConnectedResult | undefined>[]
+⋮----
+public connectPublic(
+    businessEndpoint?: boolean,
+  ): Promise<WSConnectedResult | undefined>
+⋮----
+public connectPrivate(
+    businessEndpoint?: boolean,
+  ): Promise<WSConnectedResult | undefined>
+⋮----
+/**
+   * Optionally prepares WS API connections before the first request.
+   * Check the settled results for connection or authentication failures.
+   */
+public connectWSAPI(): Promise<unknown[]>
+⋮----
+/**
+   * Subscribe to topics & track/persist them. They will be automatically resubscribed to if the connection drops/reconnects.
+   * @param wsEvents topic or list of topics
+   * @param isPrivateTopic optional - the library will try to detect private topics, you can use this to mark a topic as private (if the topic isn't recognised yet)
+   */
+public subscribe(
+    wsEvents: WsChannelSubUnSubRequestArg[] | WsChannelSubUnSubRequestArg,
+    isPrivateTopic?: boolean,
+  ): Promise<unknown>[]
+⋮----
+// Format and batch topic requests by WsKey (resolved dynamically)
+⋮----
+// Arrange into per-wsKey sorted lists
+⋮----
+/**
+   * Unsubscribe from topics & remove them from memory. They won't be re-subscribed to if the connection reconnects.
+   * @param wsTopics topic or list of topics
+   * @param isPrivateTopic optional - the library will try to detect private topics, you can use this to mark a topic as private (if the topic isn't recognised yet)
+   */
+public unsubscribe(
+    wsEvents: WsChannelSubUnSubRequestArg[] | WsChannelSubUnSubRequestArg,
+    isPrivateTopic?: boolean,
+  )
+⋮----
+// Format and batch topic requests by WsKey (resolved dynamically)
+⋮----
+// Arrange into per-wsKey sorted lists
+⋮----
+/**
+   *
+   *
+   * Internal methods required to integrate with the BaseWSClient
+   *
+   *
+   */
+⋮----
+public getMarketWsKey(type: 'private' | 'business'): WsKey
+⋮----
+// returns private or business ws key for the active api market
+// defaults to global
+// automatically resolves to demo trading wsKeys under the hood (WSClient)
+⋮----
+protected sendPingEvent(wsKey: WsKey): void
+⋮----
+protected sendPongEvent(wsKey: WsKey): void
+⋮----
+protected isWsPing(data: any): boolean
+⋮----
+protected isWsPong(data: any): boolean
+⋮----
+protected isPrivateTopicRequest(
+    _request: WsTopicRequest<string>,
+    wsKey: WsKey,
+  ): boolean
+⋮----
+protected getPrivateWSKeys(): WsKey[]
+⋮----
+protected isAuthOnConnectWsKey(wsKey: WsKey): boolean
+⋮----
+protected async getWsUrl(wsKey: WsKey): Promise<string>
+⋮----
+protected getMaxTopicsPerSubscribeEvent(): number | null
+⋮----
+/**
+   * @returns one or more correctly structured request events for performing a operations over WS. This can vary per exchange spec.
+   */
+protected async getWsRequestEvents(
+    operation: WSOperation,
+    requests: WsTopicRequest<string, object>[],
+  ): Promise<MidflightWsRequestEvent<WsRequestOperationOKX<object>>[]>
+⋮----
+// Previously used to track topics in a request. Keeping this for subscribe/unsubscribe requests, no need for incremental values
+⋮----
+/**
+      {
+        "op":"subscribe",
+        "args":[
+            {
+              "channel": "tickers",
+              "instId": "BTC-USDT"
+            },
+            {
+              "channel": "tickers",
+              "instId": "BTC-USDT"
+            }
+        ]
+      }
+    */
+⋮----
+// const request = {
+//   topic: 'tickers',
+//   payload: { instId: 'BTC-USDT' },
+// };
+// becomes:
+// const request = {
+//   channel: 'ticker',
+//   instId: 'BTC-USDT',
+// };
+⋮----
+private async signMessage(
+    paramsStr: string,
+    secret: string,
+    method: SignEncodeMethod,
+    algorithm: SignAlgorithm,
+  ): Promise<string>
+⋮----
+protected async getWsAuthRequestEvent(
+    wsKey: WsKey,
+    skipIsPublicWsKeyCheck: boolean,
+  ): Promise<WsRequestOperationOKX<WsAuthRequestArg> | null>
+⋮----
+// Filter out failed accounts
+⋮----
+private async getWsAuthSignature(
+    wsKey: WsKey,
+    credentials: APICredentials,
+  ): Promise<{ signature: string; timestamp: string }>
+⋮----
+// const signatureExpiresAt = timestamp + 5;
+⋮----
+/**
+   * Abstraction called to sort ws events into emittable event types (response to a request, data update, etc)
+   */
+protected resolveEmittableEvents(
+    wsKey: WsKey,
+    event: MessageEventLike,
+  ): EmittableEvent[]
+⋮----
+/**
+       * WS API response handling
+       */
+⋮----
+// const eg1 = {
+//   id: '2',
+//   op: 'order',
+//   code: '1',
+//   msg: '',
+//   data: [
+//     {
+//       tag: '159881cb7207BCDE',
+//       ts: '1753783406701',
+//       ordId: '',
+//       clOrdId: '',
+//       sCode: '51008',
+//       sMsg: 'Order failed. Insufficient USDT balance in account.',
+//     },
+//   ],
+//   inTime: '1753783406701275',
+//   outTime: '1753783406702251',
+//   wsKey: 'prodPrivate',
+// };
+⋮----
+// check getPromiseRefForWSAPIRequest
+⋮----
+// WS API Success
+⋮----
+// messageType: typeof msg,
+// messageString: JSON.stringify(msg),
+⋮----
+// Successfully authenticated
+⋮----
+// this.logger.trace(`Ws subscribe reply:`, { ...msg, wsKey });
+⋮----
+// Queue immediate reconnection workflow
+⋮----
+// Emit notice to client for visibility
+⋮----
+// messageType: typeof msg,
+// messageString: JSON.stringify(msg),
+⋮----
+// fallback emit anyway
+⋮----
+/**
+   * OKX supports order placement via WebSockets. This is the WS API:
+   * https://www.okx.com/docs-v5/en/#order-book-trading-trade-ws-place-order
+   *
+   * For convenient promise-wrapped usage of the WS API, instance the WebsocketAPIClient class exported by this SDK.
+   *
+   * For demo trading, set demoTrading:true in the WS Client config.
+   *
+   * @returns a promise that resolves/rejects when a matching response arrives
+   */
+async sendWSAPIRequest<
+    TWSKey extends keyof WsAPIWsKeyTopicMap,
+    TWSOperation extends WsAPIWsKeyTopicMap[TWSKey],
+    TWSParams extends WsAPITopicRequestParamMap[TWSOperation],
+    TWSAPIResponse extends
+      WsAPIOperationResponseMap[TWSOperation] = WsAPIOperationResponseMap[TWSOperation],
+  >(
+    rawWsKey: WsKey,
+    operation: TWSOperation,
+    params: TWSParams & { signRequest?: boolean },
+    requestFlags?: WSAPIRequestFlags,
+  ): Promise<TWSAPIResponse>
+⋮----
+// If demo trading, enforce demo wskey for WS API calls
+⋮----
+// Ensure "args" is always wrapped as array
+⋮----
+// Store deferred promise, resolved within the "resolveEmittableEvents" method while parsing incoming events
+⋮----
+// Enriched WS API response includes wsKey & the request that was connected to the response
+type DeferredWSAPIResponse = TWSAPIResponse & {
+      request: WSAPIRequestOKX<object> & { wsKey: WsKey };
+    };
+⋮----
+// Enrich returned promise with request context for easier debugging
+⋮----
+// throw e;
+⋮----
+// Send event
+⋮----
+// Return deferred promise, so caller can await this call
 
 ================
 File: src/types/rest/request/trade.ts
@@ -10579,165 +10569,6 @@ export interface MovePositionsResult {
 }
 
 ================
-File: src/types/rest/client.ts
-================
-import { APIMarket } from '../shared.js';
-⋮----
-export interface CustomFetchRequestInit {
-  method: string;
-  headers: Record<string, string>;
-  body?: string;
-  signal?: AbortSignal;
-}
-⋮----
-export interface CustomFetchResponse {
-  status: number;
-  statusText: string;
-  headers: { forEach(callback: (value: string, key: string) => void): void };
-  text(): Promise<string>;
-}
-⋮----
-headers:
-text(): Promise<string>;
-⋮----
-export type CustomFetch = (
-  url: string,
-  init: CustomFetchRequestInit,
-) => Promise<CustomFetchResponse>;
-⋮----
-export interface RestClientOptions {
-  apiKey?: string;
-  apiSecret?: string;
-  apiPass?: string;
-
-  /**
-   * The API group this client should connect to:
-   * - market: 'prod' (default: connects to OKX global) https://www.okx.com/docs-v5/en/#overview-production-trading-services
-   * - market: 'OPENAPI_GLOBAL' // OKX Global REST at https://openapi.okx.com
-   * - market: 'EEA' // also known as "my.okx.com" https://my.okx.com/docs-v5/en/#overview-production-trading-services
-   * - market: 'US' // also known as "app.okx.com" https://app.okx.com/docs-v5/en/#overview-production-trading-services
-   */
-  market?: APIMarket;
-
-  /**
-   * Set to `true` to use OKX's demo trading functionality
-   */
-  demoTrading?: boolean;
-
-  // Default: false. If true, we'll throw errors if any params are undefined
-  strict_param_validation?: boolean;
-
-  // Optionally override REST API base URL (e.g. 'https://www.okx.com' or 'https://openapi.okx.com').
-  // Note: to use my.okx or app.okx or eea.okx or us.okx, use the "market" parameter
-  // e.g 'https://eea.okx.com'
-  baseUrl?: string;
-
-  /**
-   * Default: true. Whether to post-process request exceptions.
-   *
-   * By default, HTTP/API failures reject with the raw response body with the same enumerable properties.
-   * OKX JSON errors are plain objects with `code`, `msg`, and optional `data`,
-   * not Error instances. Use isOKXAPIError() to narrow to OKXAPIError.
-   * Plain bodies with msg and no message gain a non-enumerable message equal
-   * to msg; JSON serialization is unchanged. No stack or HTTP status is added.
-   * Other rejections can include non-JSON bodies, network errors, request
-   * setup message strings, and local validation/signing errors.
-   *
-   * If false, Axios errors are rethrown unchanged. Unsuccessful responses
-   * accepted by Axios (including HTTP 200 with a nonzero code) reject with
-   * `{ response }`, containing the Axios response. No Error conversion occurs.
-   */
-  parse_exceptions?: boolean;
-
-  /**
-   * Enable keep alive for REST API requests (via axios).
-   */
-  keepAlive?: boolean;
-
-  /**
-   * When using HTTP KeepAlive, how often to send TCP KeepAlive packets over sockets being kept alive. Default = 1000.
-   * Only relevant if keepAlive is set to true.
-   * Default: 1000 (defaults comes from https agent)
-   */
-  keepAliveMsecs?: number;
-
-  /**
-   * Allows you to provide a custom "signMessage" function, e.g. to use node's much faster createHmac method
-   *
-   * Look in the examples folder for a demonstration on using node's createHmac instead.
-   */
-  customSignMessageFn?: (message: string, secret: string) => Promise<string>;
-
-  /**
-   * Set customFetchFn to use native fetch or a fetch-compatible wrapper instead of axios
-   * (e.g. a Workers fetcher adding an AbortSignal or cache: 'no-store'). Default: axios.
-   * Axios-only settings (requestOptions, adapters, agents, interceptors) are ignored,
-   * except timeout, which uses AbortSignal.timeout() when available.
-   */
-  customFetchFn?: (
-    url: string,
-    init: CustomFetchRequestInit,
-  ) => Promise<CustomFetchResponse>;
-}
-⋮----
-/**
-   * The API group this client should connect to:
-   * - market: 'prod' (default: connects to OKX global) https://www.okx.com/docs-v5/en/#overview-production-trading-services
-   * - market: 'OPENAPI_GLOBAL' // OKX Global REST at https://openapi.okx.com
-   * - market: 'EEA' // also known as "my.okx.com" https://my.okx.com/docs-v5/en/#overview-production-trading-services
-   * - market: 'US' // also known as "app.okx.com" https://app.okx.com/docs-v5/en/#overview-production-trading-services
-   */
-⋮----
-/**
-   * Set to `true` to use OKX's demo trading functionality
-   */
-⋮----
-// Default: false. If true, we'll throw errors if any params are undefined
-⋮----
-// Optionally override REST API base URL (e.g. 'https://www.okx.com' or 'https://openapi.okx.com').
-// Note: to use my.okx or app.okx or eea.okx or us.okx, use the "market" parameter
-// e.g 'https://eea.okx.com'
-⋮----
-/**
-   * Default: true. Whether to post-process request exceptions.
-   *
-   * By default, HTTP/API failures reject with the raw response body with the same enumerable properties.
-   * OKX JSON errors are plain objects with `code`, `msg`, and optional `data`,
-   * not Error instances. Use isOKXAPIError() to narrow to OKXAPIError.
-   * Plain bodies with msg and no message gain a non-enumerable message equal
-   * to msg; JSON serialization is unchanged. No stack or HTTP status is added.
-   * Other rejections can include non-JSON bodies, network errors, request
-   * setup message strings, and local validation/signing errors.
-   *
-   * If false, Axios errors are rethrown unchanged. Unsuccessful responses
-   * accepted by Axios (including HTTP 200 with a nonzero code) reject with
-   * `{ response }`, containing the Axios response. No Error conversion occurs.
-   */
-⋮----
-/**
-   * Enable keep alive for REST API requests (via axios).
-   */
-⋮----
-/**
-   * When using HTTP KeepAlive, how often to send TCP KeepAlive packets over sockets being kept alive. Default = 1000.
-   * Only relevant if keepAlive is set to true.
-   * Default: 1000 (defaults comes from https agent)
-   */
-⋮----
-/**
-   * Allows you to provide a custom "signMessage" function, e.g. to use node's much faster createHmac method
-   *
-   * Look in the examples folder for a demonstration on using node's createHmac instead.
-   */
-⋮----
-/**
-   * Set customFetchFn to use native fetch or a fetch-compatible wrapper instead of axios
-   * (e.g. a Workers fetcher adding an AbortSignal or cache: 'no-store'). Default: axios.
-   * Axios-only settings (requestOptions, adapters, agents, interceptors) are ignored,
-   * except timeout, which uses AbortSignal.timeout() when available.
-   */
-
-================
 File: src/types/rest/response/public-data.ts
 ================
 import { InstrumentType, numberInString } from '../shared.js';
@@ -11336,6 +11167,137 @@ export interface DeltaHedgeCurrency {
   ccy: string;
   hedgeCcy: string[];
 }
+
+================
+File: src/types/rest/client.ts
+================
+import { APIMarket } from '../shared.js';
+⋮----
+export interface CustomFetchRequestInit {
+  method: string;
+  headers: Record<string, string>;
+  body?: string;
+  signal?: AbortSignal;
+}
+⋮----
+export interface CustomFetchResponse {
+  status: number;
+  statusText: string;
+  headers: { forEach(callback: (value: string, key: string) => void): void };
+  text(): Promise<string>;
+}
+⋮----
+headers:
+text(): Promise<string>;
+⋮----
+export type CustomFetch = (
+  url: string,
+  init: CustomFetchRequestInit,
+) => Promise<CustomFetchResponse>;
+⋮----
+export interface RestClientOptions {
+  apiKey?: string;
+  apiSecret?: string;
+  apiPass?: string;
+
+  /**
+   * The API group this client should connect to:
+   * - market: 'prod' (default: connects to OKX global) https://www.okx.com/docs-v5/en/#overview-production-trading-services
+   * - market: 'OPENAPI_GLOBAL' // OKX Global REST at https://openapi.okx.com
+   * - market: 'EEA' // also known as "my.okx.com" https://my.okx.com/docs-v5/en/#overview-production-trading-services
+   * - market: 'US' // also known as "app.okx.com" https://app.okx.com/docs-v5/en/#overview-production-trading-services
+   */
+  market?: APIMarket;
+
+  /**
+   * Set to `true` to use OKX's demo trading functionality
+   */
+  demoTrading?: boolean;
+
+  // Default: false. If true, we'll throw errors if any params are undefined
+  strict_param_validation?: boolean;
+
+  // Optionally override REST API base URL (e.g. 'https://www.okx.com' or 'https://openapi.okx.com').
+  // Note: to use my.okx or app.okx or eea.okx or us.okx, use the "market" parameter
+  // e.g 'https://eea.okx.com'
+  baseUrl?: string;
+
+  // Default: true. whether to try and post-process request exceptions.
+  parse_exceptions?: boolean;
+
+  /**
+   * Enable keep alive for REST API requests (via axios).
+   */
+  keepAlive?: boolean;
+
+  /**
+   * When using HTTP KeepAlive, how often to send TCP KeepAlive packets over sockets being kept alive. Default = 1000.
+   * Only relevant if keepAlive is set to true.
+   * Default: 1000 (defaults comes from https agent)
+   */
+  keepAliveMsecs?: number;
+
+  /**
+   * Allows you to provide a custom "signMessage" function, e.g. to use node's much faster createHmac method
+   *
+   * Look in the examples folder for a demonstration on using node's createHmac instead.
+   */
+  customSignMessageFn?: (message: string, secret: string) => Promise<string>;
+
+  /**
+   * Set customFetchFn to use native fetch or a fetch-compatible wrapper instead of axios
+   * (e.g. a Workers fetcher adding an AbortSignal or cache: 'no-store'). Default: axios.
+   * Axios-only settings (requestOptions, adapters, agents, interceptors) are ignored,
+   * except timeout, which uses AbortSignal.timeout() when available.
+   */
+  customFetchFn?: (
+    url: string,
+    init: CustomFetchRequestInit,
+  ) => Promise<CustomFetchResponse>;
+}
+⋮----
+/**
+   * The API group this client should connect to:
+   * - market: 'prod' (default: connects to OKX global) https://www.okx.com/docs-v5/en/#overview-production-trading-services
+   * - market: 'OPENAPI_GLOBAL' // OKX Global REST at https://openapi.okx.com
+   * - market: 'EEA' // also known as "my.okx.com" https://my.okx.com/docs-v5/en/#overview-production-trading-services
+   * - market: 'US' // also known as "app.okx.com" https://app.okx.com/docs-v5/en/#overview-production-trading-services
+   */
+⋮----
+/**
+   * Set to `true` to use OKX's demo trading functionality
+   */
+⋮----
+// Default: false. If true, we'll throw errors if any params are undefined
+⋮----
+// Optionally override REST API base URL (e.g. 'https://www.okx.com' or 'https://openapi.okx.com').
+// Note: to use my.okx or app.okx or eea.okx or us.okx, use the "market" parameter
+// e.g 'https://eea.okx.com'
+⋮----
+// Default: true. whether to try and post-process request exceptions.
+⋮----
+/**
+   * Enable keep alive for REST API requests (via axios).
+   */
+⋮----
+/**
+   * When using HTTP KeepAlive, how often to send TCP KeepAlive packets over sockets being kept alive. Default = 1000.
+   * Only relevant if keepAlive is set to true.
+   * Default: 1000 (defaults comes from https agent)
+   */
+⋮----
+/**
+   * Allows you to provide a custom "signMessage" function, e.g. to use node's much faster createHmac method
+   *
+   * Look in the examples folder for a demonstration on using node's createHmac instead.
+   */
+⋮----
+/**
+   * Set customFetchFn to use native fetch or a fetch-compatible wrapper instead of axios
+   * (e.g. a Workers fetcher adding an AbortSignal or cache: 'no-store'). Default: axios.
+   * Axios-only settings (requestOptions, adapters, agents, interceptors) are ignored,
+   * except timeout, which uses AbortSignal.timeout() when available.
+   */
 
 ================
 File: src/rest-client.ts
@@ -13847,6 +13809,7 @@ Take a look at our dedicated [OKX API quickstart guides for major frameworks and
 - [Usage](#usage)
   - [REST Client](#rest-client)
     - [Requests & Responses](#requests--responses)
+    - [Edge runtimes / native fetch (optional)](#edge-runtimes--native-fetch-optional)
     - [Example](#example)
   - [WebSockets](#websockets)
     - [Sending Orders via WebSockets](#sending-orders-via-websockets)
@@ -13868,8 +13831,6 @@ Take a look at our dedicated [OKX API quickstart guides for major frameworks and
 ```bash
 npm install okx-api
 ```
-
-`@types/ws` is a types-only package; it is never bundled. It is installed as a dependency so consumers can resolve the SDK's published WebSocket types.
 
 ### Frameworks & Quickstart Guides
 
@@ -13960,24 +13921,17 @@ Create API credentials at okx
 
 - If your IDE doesn't have IntelliSense, check the [rest-client.ts](./src/rest-client.ts) for a list of methods, params & return types.
 - Requests follow the same ordering and format as the categories in the [API docs](https://www.okx.com/docs-v5/en/#rest-api).
-- Responses are parsed automatically for less nesting. Error responses are thrown in full:
-  - If the response looks successful (HTTP 200 and "code" in the response body === "0"), only the `data` property is directly (without the `code`, `data` & `msg` properties).
-  - By default, if the response looks like an error (HTTP error OR the "code" property in the response does not equal "0"), the raw response body is thrown with the same enumerable properties. An OKX JSON error is a plain object described by the exported `OKXAPIError` type (`code`, `msg`, and optional `data`); use `isOKXAPIError(error)` to narrow a caught value. Plain bodies with `msg` and no `message` gain a non-enumerable `message` equal to `msg`, so generic loggers work while `JSON.stringify` and object equality stay unchanged. These are not `Error` instances; no stack trace or HTTP status is added. The [APIResponse<T>](./src/types/rest/shared.ts) interface describes successful responses, not rejections.
-  - Rejections can also be non-JSON response bodies, network errors, request setup message strings, or local validation/signing errors. Treat caught values as `unknown` and narrow their shape before reading properties.
-  - With `parse_exceptions: false`, Axios errors are rethrown unchanged, and an unsuccessful response accepted by Axios (including HTTP 200 with a nonzero `code`) rejects with `{ response }`, where `response` is the Axios response. This option does not convert rejections into `Error` instances.
+- Successful responses (HTTP 200 with `code: '0'`) resolve to `data`.
+- By default, HTTP or exchange errors throw the response body unchanged. Use `isOKXAPIError(error)` to narrow OKX JSON error bodies.
 
 ### Edge runtimes / native fetch (optional)
 
 Axios remains the default. Set `customFetchFn` to use native fetch or your own wrapper:
 
 ```ts
-const client = new RestClient({
-  apiKey,
-  apiSecret,
-  apiPass,
-  customFetchFn: fetch,
-});
-// Cloudflare Workers with a service binding / egress fetcher:
+const client = new RestClient({ apiKey, apiSecret, apiPass, customFetchFn: fetch });
+
+// Cloudflare Workers with a service binding
 const workerClient = new RestClient({
   apiKey,
   apiSecret,
@@ -13986,11 +13940,9 @@ const workerClient = new RestClient({
 });
 ```
 
-`CustomFetch`, `CustomFetchRequestInit`, and `CustomFetchResponse` are exported structural types. Signing, response unwrapping, and parsed HTTP/OKX error bodies match the axios transport. Errors thrown by your fetch function (including network and abort errors) are rethrown unchanged. Axios-only request options, adapters, agents, and interceptors are ignored, except `timeout` (the default is five minutes), which uses `AbortSignal.timeout()` when available. Put custom headers, cache settings, or your own signal in the fetch wrapper. With `parse_exceptions: false`, HTTP errors contain `{ response, message }` and exchange errors on HTTP 200 contain `{ response }`; `response` has `data`, `status`, `statusText`, and lower-case `headers`.
+Responses and parsed HTTP or exchange errors have the same shape as with axios. Errors thrown by your fetcher pass through unchanged. Axios request options are ignored, except `timeout`, which uses `AbortSignal.timeout()` when available. A wrapper can add runtime options such as `cache: 'no-store'`.
 
-Runtime transport headers (e.g. User-Agent, Accept-Encoding) can differ between axios and fetch.
-
-`customFetchFn` supports string and JSON request bodies. Binary, multipart and stream values, including nested values, require the default axios transport.
+The SDK exports `CustomFetch`, `CustomFetchRequestInit`, and `CustomFetchResponse`. Fetch supports string and JSON bodies. Binary, multipart, and stream values require axios. Runtime headers such as `User-Agent` can differ by transport.
 
 ### Example
 
@@ -14052,7 +14004,6 @@ This connector includes a high-performance Node.js, TypeScript & JavaScript WebS
 - TypeScript recommended (but it is not required) for a richer experience:
   ![typescript-subscribe](./docs/images/subscribe-with-typescript.gif)
 - The ws client will automatically open connections as needed when subscribing to a channel.
-- Teardown limitation: `close()` and `closeAll()` do not cancel a connection attempt that is still resolving its WebSocket URL. A socket can open after either call returns; avoid starting a replacement connection on the same key while the earlier attempt is pending. Pending connection cancellation is not currently supported. `connectWSAPI()` resolves with `Promise.allSettled` results, one per WS API connection/auth attempt. It does not reject on login failure; callers must check for entries with `status: 'rejected'`.
 - If the connection is lost for any reason, the ws client will detect this (via the connection heartbeats). It will then:
   - Automatically teardown the dead connection.
   - Automatically respawn a fresh connection.
