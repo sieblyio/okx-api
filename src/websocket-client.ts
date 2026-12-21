@@ -190,7 +190,7 @@ export class WebsocketClient extends BaseWebsocketClient<
   public unsubscribe(
     wsEvents: WsChannelSubUnSubRequestArg[] | WsChannelSubUnSubRequestArg,
     isPrivateTopic?: boolean,
-  ) {
+  ): Promise<unknown>[] {
     const wsEventArgs = Array.isArray(wsEvents) ? wsEvents : [wsEvents];
 
     const topicRequestsByWsKey: Record<

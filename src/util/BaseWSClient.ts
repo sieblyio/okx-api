@@ -272,7 +272,7 @@ export abstract class BaseWebsocketClient<
     params?: any,
   ): Promise<unknown>;
 
-  public getTimeOffsetMs() {
+  public getTimeOffsetMs(): number {
     return this.timeOffsetMs;
   }
 
