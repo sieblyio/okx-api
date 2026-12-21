@@ -1,14 +1,21 @@
-import axios, { AxiosRequestConfig, AxiosResponse, Method } from 'axios';
+import axios, {
+  AxiosError,
+  AxiosRequestConfig,
+  AxiosResponse,
+  Method,
+} from 'axios';
 // NOTE: https.Agent is Node.js-only and not available in browser environments
 // Browser builds (via webpack) exclude this module - see webpack.config.js fallback settings
 import { Agent } from 'https';
 
 import { RestClientOptions } from '../types/rest/client.js';
-import { APIResponse } from '../types/rest/shared.js';
 import {
+  assertCustomFetchFnParamsSupported,
+  CustomFetchFnResult,
   getRestBaseUrl,
   programId,
   programKey,
+  sendCustomFetchFn,
   serializeParams,
 } from './requestUtils.js';
 import { isRawAPIResponse } from './typeGuards.js';
@@ -97,11 +104,14 @@ export default abstract class BaseRestClient {
       checkWebCryptoAPISupported();
     }
 
+    const hasCustomFetchFn = typeof this.options.customFetchFn === 'function';
     this.globalRequestOptions = {
       // in ms == 5 minutes by default
       timeout: 1000 * 60 * 5,
       // custom request options based on axios specs - see: https://github.com/axios/axios#request-config
-      ...requestOptions,
+      ...(hasCustomFetchFn
+        ? { timeout: requestOptions.timeout ?? 1000 * 60 * 5 }
+        : requestOptions),
     };
 
     if (!this.globalRequestOptions.headers) {
@@ -126,7 +136,7 @@ export default abstract class BaseRestClient {
     // NOTE: This is Node.js-only functionality. In browser environments, this code is skipped
     // as the 'https' module is excluded via webpack fallback configuration.
     // Browser connection pooling is handled automatically by the browser itself.
-    if (this.options.keepAlive) {
+    if (this.options.keepAlive && !hasCustomFetchFn) {
       // Extract existing https agent parameters, if provided, to prevent the keepAlive flag from overwriting an existing https agent completely
       const existingHttpsAgent = this.globalRequestOptions.httpsAgent as
         | Agent
@@ -183,8 +193,15 @@ export default abstract class BaseRestClient {
     params: object | undefined,
     isPublicApi: boolean,
   ): Promise<any> {
+    if (typeof this.options.customFetchFn === 'function') {
+      assertCustomFetchFnParamsSupported(params);
+    }
+
     const options = {
       ...this.globalRequestOptions,
+      headers: { ...this.globalRequestOptions.headers } as NonNullable<
+        AxiosRequestConfig['headers']
+      >,
       url: [this.baseUrl, endpoint].join(endpoint.startsWith('/') ? '' : '/'),
       method: method,
       json: true,
@@ -208,10 +225,6 @@ export default abstract class BaseRestClient {
       params,
     );
 
-    if (!options.headers) {
-      options.headers = {};
-    }
-
     if (!isPublicApi) {
       options.headers['OK-ACCESS-KEY'] = this.apiKey;
       options.headers['OK-ACCESS-SIGN'] = signResult.sign;
@@ -233,8 +246,40 @@ export default abstract class BaseRestClient {
     //   options,
     // });
 
-    return axios(options)
-      .then((response: AxiosResponse<APIResponse<unknown>>) => {
+    let request: Promise<CustomFetchFnResult | AxiosResponse>;
+    if (typeof this.options.customFetchFn === 'function') {
+      const fetchFn = this.options.customFetchFn;
+      const headers = { ...options.headers };
+      if (
+        options.data !== undefined &&
+        !Object.entries(headers).some(
+          ([key, value]) =>
+            key.toLowerCase() === 'content-type' && value != null,
+        )
+      ) {
+        headers['content-type'] = 'application/json';
+      }
+
+      // Await fetch outside the parsing catch so caller-supplied errors retain identity.
+      const response = await sendCustomFetchFn(fetchFn, {
+        url: axios.getUri({ url: options.url, params: options.params }),
+        method: options.method,
+        headers,
+        data: options.data,
+        timeout: options.timeout,
+      });
+      if (response.status < 200 || response.status >= 300) {
+        this.parseException({
+          response,
+          message: `Request failed with status code ${response.status}`,
+        });
+      }
+      request = Promise.resolve(response);
+    } else {
+      request = axios(options);
+    }
+    return request
+      .then((response) => {
         // Check this is an API response without an error code.
         // If so, resolve the nested data property, else throw the full response body
         if (
@@ -335,12 +380,23 @@ export default abstract class BaseRestClient {
 
     // Something happened in setting up the request that triggered an Error
     if (!e.response) {
-      if (!e.request) {
+      if (!e.request && e.message) {
         throw e.message;
       }
 
-      // request made but no response received
-      throw e;
+      // Exchange results and other non-axios values pass through untouched.
+      if (!axios.isAxiosError(e)) {
+        throw e;
+      }
+
+      // request made but no response received.
+      // Throw a fresh AxiosError so axios.isAxiosError() still holds, without
+      // the original config, request or cause (signed headers, keys, URLs).
+      const redactedError = new AxiosError(e.message, e.code);
+      redactedError.stack = e.stack;
+      throw Object.assign(redactedError, {
+        requestOptions: this.getDiagnosticRequestOptions(),
+      });
     }
 
     // The request was made and the server responded with a status code
@@ -354,5 +410,18 @@ export default abstract class BaseRestClient {
     //   headers: response.headers,
     //   requestOptions: this.options,
     // };
+  }
+
+  private getDiagnosticRequestOptions() {
+    // Only include known diagnostic settings. Credentials, custom signers,
+    // URLs (which may contain credentials), and unknown options must not leak.
+    return {
+      market: this.options.market,
+      demoTrading: this.options.demoTrading,
+      strict_param_validation: this.options.strict_param_validation,
+      parse_exceptions: this.options.parse_exceptions,
+      keepAlive: this.options.keepAlive,
+      keepAliveMsecs: this.options.keepAliveMsecs,
+    };
   }
 }
