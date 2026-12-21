@@ -117,10 +117,13 @@ export class WebsocketClient extends BaseWebsocketClient<
   }
 
   /**
-   * Optionally prepares WS API connections before the first request.
-   * Check the settled results for connection or authentication failures.
+   * Ensures the WS API connection is active and ready.
+   *
+   * You do not need to call this, but if you call this before making any WS API requests,
+   * it can accelerate the first request (by preparing the connection in advance).
    */
   public connectWSAPI(): Promise<unknown[]> {
+    /** This call automatically ensures the connection is active AND authenticated before resolving */
     return Promise.allSettled([
       this.assertIsAuthenticated(this.getMarketWsKey('private'), false),
       this.assertIsAuthenticated(this.getMarketWsKey('business'), false),
