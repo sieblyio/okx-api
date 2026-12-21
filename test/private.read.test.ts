@@ -572,8 +572,9 @@ describe('Private REST API Trade Endpoints (GET only)', () => {
     });
 
     it('getAccountRiskState()', async () => {
+      let states;
       try {
-        expect(await api.getAccountRiskState()).toBeFalsy();
+        states = await api.getAccountRiskState();
       } catch (e) {
         expect(e).toMatchObject(
           errorResponseObject(
@@ -582,7 +583,12 @@ describe('Private REST API Trade Endpoints (GET only)', () => {
             expect.stringMatching(/account mode/gim),
           ),
         );
+        return;
       }
+
+      expect(states).toMatchObject([
+        { atRisk: expect.any(Boolean), ts: expect.stringMatching(/^\d+$/) },
+      ]);
     });
 
     it('getVIPLoanBorrowRepayHistory()', async () => {

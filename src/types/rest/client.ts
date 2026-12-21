@@ -1,5 +1,24 @@
 import { APIMarket } from '../shared.js';
 
+export interface CustomFetchRequestInit {
+  method: string;
+  headers: Record<string, string>;
+  body?: string;
+  signal?: AbortSignal;
+}
+
+export interface CustomFetchResponse {
+  status: number;
+  statusText: string;
+  headers: { forEach(callback: (value: string, key: string) => void): void };
+  text(): Promise<string>;
+}
+
+export type CustomFetch = (
+  url: string,
+  init: CustomFetchRequestInit,
+) => Promise<CustomFetchResponse>;
+
 export interface RestClientOptions {
   apiKey?: string;
   apiSecret?: string;
@@ -48,4 +67,15 @@ export interface RestClientOptions {
    * Look in the examples folder for a demonstration on using node's createHmac instead.
    */
   customSignMessageFn?: (message: string, secret: string) => Promise<string>;
+
+  /**
+   * Set customFetchFn to use native fetch or a fetch-compatible wrapper instead of axios
+   * (e.g. a Workers fetcher adding an AbortSignal or cache: 'no-store'). Default: axios.
+   * Axios-only settings (requestOptions, adapters, agents, interceptors) are ignored,
+   * except timeout, which uses AbortSignal.timeout() when available.
+   */
+  customFetchFn?: (
+    url: string,
+    init: CustomFetchRequestInit,
+  ) => Promise<CustomFetchResponse>;
 }

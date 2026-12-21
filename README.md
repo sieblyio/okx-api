@@ -61,6 +61,7 @@ Take a look at our dedicated [OKX API quickstart guides for major frameworks and
 - [Usage](#usage)
   - [REST Client](#rest-client)
     - [Requests & Responses](#requests--responses)
+    - [Edge runtimes / native fetch (optional)](#edge-runtimes--native-fetch-optional)
     - [Example](#example)
   - [WebSockets](#websockets)
     - [Sending Orders via WebSockets](#sending-orders-via-websockets)
@@ -172,9 +173,28 @@ Create API credentials at okx
 
 - If your IDE doesn't have IntelliSense, check the [rest-client.ts](./src/rest-client.ts) for a list of methods, params & return types.
 - Requests follow the same ordering and format as the categories in the [API docs](https://www.okx.com/docs-v5/en/#rest-api).
-- Responses are parsed automatically for less nesting. Error responses are thrown in full:
-  - If the response looks successful (HTTP 200 and "code" in the response body === "0"), only the `data` property is directly (without the `code`, `data` & `msg` properties).
-  - If the response looks like an error (HTTP error OR the "code" property in the response does not equal "0"), the full response is thrown (including `code` and `msg` properties). See the interface for [APIResponse<T>](./src/types/rest/shared.ts).
+- Successful responses (HTTP 200 with `code: '0'`) resolve to `data`.
+- By default, HTTP or exchange errors throw the response body unchanged. Use `isOKXAPIError(error)` to narrow OKX JSON error bodies.
+
+### Edge runtimes / native fetch (optional)
+
+Axios remains the default. Set `customFetchFn` to use native fetch or your own wrapper:
+
+```ts
+const client = new RestClient({ apiKey, apiSecret, apiPass, customFetchFn: fetch });
+
+// Cloudflare Workers with a service binding
+const workerClient = new RestClient({
+  apiKey,
+  apiSecret,
+  apiPass,
+  customFetchFn: (url, init) => env.MY_FETCHER.fetch(url, init),
+});
+```
+
+Responses and parsed HTTP or exchange errors have the same shape as with axios. Errors thrown by your fetcher pass through unchanged. Axios request options are ignored, except `timeout`, which uses `AbortSignal.timeout()` when available. A wrapper can add runtime options such as `cache: 'no-store'`.
+
+The SDK exports `CustomFetch`, `CustomFetchRequestInit`, and `CustomFetchResponse`. Fetch supports string and JSON bodies. Binary, multipart, and stream values require axios. Runtime headers such as `User-Agent` can differ by transport.
 
 ### Example
 
