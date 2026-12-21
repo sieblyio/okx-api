@@ -129,11 +129,7 @@ export interface GetCorporateActionsRequest {
 
 export interface GetInsuranceFundRequest {
   instType?: string;
-  type?:
-    | 'liquidation_balance_deposit'
-    | 'bankruptcy_loss'
-    | 'platform_revenue'
-    | 'adl';
+  type?: 'liquidation_balance_deposit' | 'bankruptcy_loss' | 'rebalance';
   instFamily?: string;
   ccy?: string;
   before?: string;

@@ -49,15 +49,20 @@ export interface GetInviteeDetailRequest {
   periodType?: Exclude<AffiliatePeriodType, 'custom'>;
 }
 
+export interface GetInviteeRelationRequest {
+  /** Public UID to check. */
+  uid: string;
+}
+
 export interface GetAffiliateInviteeListRequest {
   page?: string;
+  /** Page size. Default 100, maximum 1000. */
   limit?: string;
   periodType?: AffiliatePeriodType;
   /** Required when periodType=custom, together with end. Inclusive. */
   begin?: string;
   /** Required when periodType=custom, together with begin. Inclusive. */
   end?: string;
-  keyword?: string;
   commissionCategory?: AffiliateCommissionCategory;
   orderBy?: AffiliateInviteeListOrderBy;
   orderDir?: AffiliateOrderDir;

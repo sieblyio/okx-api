@@ -220,10 +220,6 @@ export interface InsuranceFundDetail {
   bal?: string;
   amt?: string;
   type?: string;
-  maxBal?: string;
-  maxBalTs?: string;
-  decRate?: string;
-  adlType?: string;
   adlBal?: string;
   adlRecBal?: string;
   /** @deprecated Returns "" per 2026-06-09 changelog */

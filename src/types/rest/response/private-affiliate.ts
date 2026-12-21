@@ -34,6 +34,10 @@ export interface InviteeDetail {
   volPeriod?: string;
 }
 
+export interface InviteeRelation {
+  isInvitedByMe: boolean;
+}
+
 export type AffiliateInviteeListKycStatus = 'unverified' | 'verified';
 
 export interface AffiliateInviteeListItem {

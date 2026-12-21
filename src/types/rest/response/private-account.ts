@@ -1,3 +1,4 @@
+import type { AutoEarnType } from '../request/account.js';
 import {
   AccountLevel,
   MarginMode,
@@ -560,6 +561,28 @@ export interface BorrowRepayHistoryItem {
   amt: string;
   accBorrowed: string;
   ts: string;
+}
+
+export interface AutoEarnInfo {
+  ccy: string;
+  earnType: AutoEarnType;
+  /** Current APR as a decimal, e.g. `0.0315` for 3.15%. */
+  earnApr: string;
+  /** Quota in `ccy` shared by the master account and sub-accounts. Empty if unlimited. */
+  earnQuota: string;
+}
+
+export interface LiquidityBoosterBudget {
+  programId: 'x_perps_spot' | 'tradfi';
+  programName: string;
+  /** Budget month in YYYY-MM format (UTC+8). */
+  month: string;
+  ccy: string;
+  budgetTotal: string;
+  /** Remaining budget shared by all enrolled accounts. */
+  budgetRemaining: string;
+  /** Last calculation time as a Unix timestamp in milliseconds. */
+  uTime: string;
 }
 
 export interface SetCollateralAssetsResult {
