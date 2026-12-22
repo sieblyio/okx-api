@@ -1,4 +1,3 @@
-import type { AutoEarnType } from '../request/account.js';
 import {
   AccountLevel,
   MarginMode,
@@ -563,9 +562,11 @@ export interface BorrowRepayHistoryItem {
   ts: string;
 }
 
+export type AutoEarnInfoEarnType = '0' | '1';
+
 export interface AutoEarnInfo {
   ccy: string;
-  earnType: AutoEarnType;
+  earnType: AutoEarnInfoEarnType;
   /** Current APR as a decimal, e.g. `0.0315` for 3.15%. */
   earnApr: string;
   /** Quota in `ccy` shared by the master account and sub-accounts. Empty if unlimited. */
