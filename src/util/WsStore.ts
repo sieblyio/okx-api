@@ -434,7 +434,10 @@ export default class WsStore<
    * @param topic
    * @returns
    */
-  getMatchingTopic(key: WsKey, topic: TWSTopicSubscribeEventArgs) {
+  getMatchingTopic(
+    key: WsKey,
+    topic: TWSTopicSubscribeEventArgs,
+  ): TWSTopicSubscribeEventArgs | undefined {
     const allTopics = this.getTopics(key).values();
     for (const storedTopic of allTopics) {
       const matchesStoredTopic = isDeepObjectMatch(topic, storedTopic);
@@ -444,7 +447,10 @@ export default class WsStore<
     }
   }
 
-  addTopic(key: WsKey, topic: TWSTopicSubscribeEventArgs) {
+  addTopic(
+    key: WsKey,
+    topic: TWSTopicSubscribeEventArgs,
+  ): Set<TWSTopicSubscribeEventArgs> {
     // Check for duplicate topic. If already tracked, don't store this one
     const existingTopic = this.getMatchingTopic(key, topic);
     if (existingTopic) {
@@ -453,7 +459,10 @@ export default class WsStore<
     return this.getTopics(key).add(topic);
   }
 
-  deleteTopic(key: WsKey, topic: TWSTopicSubscribeEventArgs) {
+  deleteTopic(
+    key: WsKey,
+    topic: TWSTopicSubscribeEventArgs,
+  ): Set<TWSTopicSubscribeEventArgs> {
     // Check if we're subscribed to a topic like this
     const storedTopic = this.getMatchingTopic(key, topic);
     if (storedTopic) {
