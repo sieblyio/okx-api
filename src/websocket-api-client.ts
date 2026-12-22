@@ -268,7 +268,7 @@ export class WebsocketAPIClient {
    *
    */
 
-  public connectWSAPI() {
+  public connectWSAPI(): Promise<unknown[]> {
     return this.getWSClient().connectWSAPI();
   }
 

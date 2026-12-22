@@ -157,19 +157,19 @@ export default abstract class BaseRestClient {
     this.apiPassphrase = options?.apiPass;
   }
 
-  public get(endpoint: string, params?: any) {
+  public get(endpoint: string, params?: any): Promise<any> {
     return this._call('GET', endpoint, params, true);
   }
 
-  public post(endpoint: string, params?: any) {
+  public post(endpoint: string, params?: any): Promise<any> {
     return this._call('POST', endpoint, params, true);
   }
 
-  public getPrivate(endpoint: string, params?: any) {
+  public getPrivate(endpoint: string, params?: any): Promise<any> {
     return this._call('GET', endpoint, params, false);
   }
 
-  public postPrivate(endpoint: string, params?: any) {
+  public postPrivate(endpoint: string, params?: any): Promise<any> {
     return this._call(
       'POST',
       endpoint,
@@ -180,7 +180,7 @@ export default abstract class BaseRestClient {
     );
   }
 
-  public deletePrivate(endpoint: string, params?: any) {
+  public deletePrivate(endpoint: string, params?: any): Promise<any> {
     return this._call('DELETE', endpoint, params, false);
   }
 
