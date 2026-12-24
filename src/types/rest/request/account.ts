@@ -147,6 +147,16 @@ export interface GetBorrowRepayHistoryRequest {
   limit?: string;
 }
 
+/** `0` for auto lending or staking, `1` for USDG earn. */
+export type AutoEarnType = '0' | '1';
+
+export interface GetAutoEarnInfoRequest {
+  /** Omit to query all supported currencies. */
+  ccy?: string;
+  /** Defaults to `0`. */
+  earnType?: AutoEarnType;
+}
+
 export interface PositionBuilderRequest {
   inclRealPosAndEq?: boolean;
   spotOffsetType?: '1' | '2' | '3';

@@ -4,6 +4,7 @@ import {
   BillsHistoryArchiveRequest,
   ChangePositionMarginRequest,
   GetAccountBillSubtypesRequest,
+  GetAutoEarnInfoRequest,
   GetBorrowRepayHistoryRequest,
   GetFixedLoanBorrowingOrdersListRequest,
   GetFixedLoanBorrowQuoteRequest,
@@ -35,6 +36,7 @@ import {
   GetAffiliatePerformanceSummaryRequest,
   GetAffiliateSubAffiliateListRequest,
   GetInviteeDetailRequest,
+  GetInviteeRelationRequest,
 } from './types/rest/request/affiliate.js';
 import {
   CancelBlockQuoteRequest,
@@ -214,6 +216,7 @@ import {
   AccountPositionRisk,
   AccountRiskState,
   AdjustLeverageInfo,
+  AutoEarnInfo,
   AutoLoanResult,
   BorrowRepayHistoryItem,
   FixedLoanBorrowingLimit,
@@ -222,6 +225,7 @@ import {
   HistoricAccountPosition,
   InterestAccrued,
   InterestRate,
+  LiquidityBoosterBudget,
   MaxWithdrawal,
   MMPConfig,
   MovePositionsResult,
@@ -243,6 +247,7 @@ import {
   AffiliatePerformanceSummary,
   AffiliateSubAffiliateListItem,
   InviteeDetail,
+  InviteeRelation,
 } from './types/rest/response/private-affiliate.js';
 import {
   BlockCounterParty,
@@ -966,6 +971,16 @@ export class RestClient extends BaseRestClient {
     params?: GetBorrowRepayHistoryRequest,
   ): Promise<BorrowRepayHistoryItem[]> {
     return this.getPrivate('/api/v5/account/spot-borrow-repay-history', params);
+  }
+
+  /** Get the current APR and quota for currencies that support auto earn. */
+  getAutoEarnInfo(params?: GetAutoEarnInfoRequest): Promise<AutoEarnInfo[]> {
+    return this.getPrivate('/api/v5/account/auto-earn-info', params);
+  }
+
+  /** Get current-month budgets for active Liquidity Booster enrollments on the master account. */
+  getLiquidityBoosterBudget(): Promise<LiquidityBoosterBudget[]> {
+    return this.getPrivate('/api/v5/account/liquidity-booster-budget');
   }
 
   positionBuilder(params: PositionBuilderRequest): Promise<any[]> {
@@ -3398,6 +3413,13 @@ export class RestClient extends BaseRestClient {
     params?: GetAffiliateInviteeListRequest,
   ): Promise<AffiliateInviteeListItem[]> {
     return this.getPrivate('/api/v5/affiliate/invitee/list', params);
+  }
+
+  /** Check whether the public UID is currently a direct invitee. */
+  getInviteeRelation(
+    params: GetInviteeRelationRequest,
+  ): Promise<InviteeRelation[]> {
+    return this.getPrivate('/api/v5/affiliate/invitee/relation', params);
   }
 
   getAffiliateLinkList(

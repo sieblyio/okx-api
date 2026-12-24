@@ -135,6 +135,7 @@ webpack/
 .nvmrc
 .prettierrc
 jest.config.ts
+jsr.json
 LICENSE.md
 package.json
 postBuild.sh
@@ -1203,6 +1204,38 @@ export interface SetMmpConfigRequest {
 }
 
 ================
+File: src/types/rest/request/convert.ts
+================
+export interface ConvertQuoteEstimateRequest {
+  baseCcy: string;
+  quoteCcy: string;
+  side: string;
+  rfqSz: string;
+  rfqSzCcy: string;
+  clTReqId?: string;
+  tag?: string;
+  /** 0: standard convert (default), 1: large order convert for VIP */
+  convertMode?: '0' | '1';
+}
+⋮----
+/** 0: standard convert (default), 1: large order convert for VIP */
+⋮----
+export interface ConvertTradeRequest {
+  quoteId: string;
+  baseCcy: string;
+  quoteCcy: string;
+  side: string;
+  sz: string;
+  szCcy: string;
+  clTReqId?: string;
+  tag?: string;
+  /** 0: standard convert (default), 1: large order convert for VIP */
+  convertMode?: '0' | '1';
+}
+⋮----
+/** 0: standard convert (default), 1: large order convert for VIP */
+
+================
 File: src/types/rest/request/copy-trading.ts
 ================
 export interface GetCurrentSubpositionsRequest {
@@ -1345,6 +1378,59 @@ export interface GetPrivateLeadTraderRanksRequest {
   maxAum?: string;
   dataVer?: string;
   page?: string;
+  limit?: string;
+}
+
+================
+File: src/types/rest/request/dual-investment.ts
+================
+export interface GetDcdProductsRequest {
+  baseCcy: string;
+  quoteCcy: string;
+  optType: 'C' | 'P';
+}
+⋮----
+export interface RequestDcdQuoteRequest {
+  productId: string;
+  notionalSz: string;
+  notionalCcy: string;
+}
+⋮----
+export interface SubmitDcdTradeRequest {
+  quoteId: string;
+}
+⋮----
+export interface RequestDcdRedeemQuoteRequest {
+  ordId: string;
+}
+⋮----
+export interface SubmitDcdRedeemRequest {
+  ordId: string;
+  quoteId: string;
+}
+⋮----
+export interface GetDcdOrderStatusRequest {
+  ordId: string;
+}
+⋮----
+export type DcdOrderState =
+  | 'initial'
+  | 'live'
+  | 'pending_settle'
+  | 'settled'
+  | 'pending_redeem'
+  | 'redeemed'
+  | 'rejected';
+⋮----
+export interface GetDcdOrderHistoryRequest {
+  ordId?: string;
+  productId?: string;
+  uly?: string;
+  state?: DcdOrderState;
+  beginId?: string;
+  endId?: string;
+  begin?: string;
+  end?: string;
   limit?: string;
 }
 
@@ -1688,6 +1774,42 @@ export interface GetSpreadsRequest {
 export interface GetSpreadCandlesRequest {
   sprdId: string;
   bar?: string;
+  after?: string;
+  before?: string;
+  limit?: string;
+}
+
+================
+File: src/types/rest/request/stable-rewards.ts
+================
+export interface GetStableRewardsProductInfoRequest {
+  ccy: string;
+}
+⋮----
+export interface RequestStableRewardsQuoteRequest {
+  ccy: string;
+  settleCcy: string;
+  action: 'subscribe' | 'redeem';
+  amt: string;
+}
+⋮----
+export interface SubmitStableRewardsTradeRequest {
+  quoteId: string;
+}
+⋮----
+export interface GetStableRewardsBalanceRequest {
+  ccy?: string;
+}
+⋮----
+export interface GetStableRewardsApyHistoryRequest {
+  ccy: string;
+  days?: string;
+}
+⋮----
+export interface GetStableRewardsSubscribeRedeemHistoryRequest {
+  ccy: string;
+  type?: 'subscribe' | 'redeem';
+  status?: 'pending' | 'success' | 'failed';
   after?: string;
   before?: string;
   limit?: string;
@@ -2250,6 +2372,260 @@ export interface GetPrivateLeadTraderRanksResult {
 }
 
 ================
+File: src/types/rest/response/private-dual-investment.ts
+================
+export interface DcdCurrencyPair {
+  baseCcy: string;
+  quoteCcy: string;
+  optType: 'C' | 'P';
+  uly: string;
+}
+⋮----
+export interface DcdProduct {
+  absYield: string;
+  annualizedYield: string;
+  baseCcy: string;
+  quoteCcy: string;
+  expTime: string;
+  interestAccrualTime: string;
+  listTime: string;
+  maxSize: string;
+  minSize: string;
+  notionalCcy: string;
+  optType: 'C' | 'P';
+  productId: string;
+  quoteTime: string;
+  redeemEndTime: string;
+  redeemStartTime: string;
+  stepSz: string;
+  tradeEndTime: string;
+  strike: string;
+  uly: string;
+}
+⋮----
+export interface DcdQuote {
+  absYield: string;
+  annualizedYield: string;
+  interestAccrualTime: string;
+  notionalSz: string;
+  notionalCcy: string;
+  productId: string;
+  quoteId: string;
+  validUntil: string;
+  idxPx: string;
+}
+⋮----
+export type DcdTradeOrderState =
+  | 'initial'
+  | 'pending_book'
+  | 'live'
+  | 'rejected';
+⋮----
+export interface DcdTradeResult {
+  quoteId: string;
+  ordId: string;
+  state: DcdTradeOrderState;
+}
+⋮----
+export interface DcdRedeemQuote {
+  ordId: string;
+  quoteId: string;
+  redeemCcy: string;
+  redeemSz: string;
+  termRate: string;
+  validUntil: string;
+}
+⋮----
+export type DcdRedeemConfirmState =
+  | 'pending_redeem_booking'
+  | 'pending_redeem'
+  | 'redeeming'
+  | 'redeemed';
+⋮----
+export interface DcdRedeemResult {
+  ordId: string;
+  state: DcdRedeemConfirmState;
+}
+⋮----
+export type DcdOrderStatusState =
+  | 'initial'
+  | 'live'
+  | 'pending_settle'
+  | 'settled'
+  | 'pending_redeem'
+  | 'redeemed'
+  | 'rejected';
+⋮----
+export interface DcdOrderStatus {
+  ordId: string;
+  state: DcdOrderStatusState;
+}
+⋮----
+export interface DcdOrderHistoryItem {
+  ordId: string;
+  quoteId: string;
+  state: DcdOrderStatusState;
+  productId: string;
+  baseCcy: string;
+  quoteCcy: string;
+  uly: string;
+  strike: string;
+  notionalSz: string;
+  notionalCcy: string;
+  absYield: string;
+  annualizedYield: string;
+  yieldSz: string;
+  yieldCcy: string;
+  settleSz: string;
+  settleCcy: string;
+  settlePx: string;
+  settleTime: string;
+  expTime: string;
+  redeemStartTime: string;
+  redeemEndTime: string;
+  cTime: string;
+  uTime: string;
+}
+
+================
+File: src/types/rest/response/private-flexible-loan.ts
+================
+export interface CollateralAsset {
+  ccy: string;
+  amt: string;
+  notionalUsd: string;
+}
+⋮----
+export interface CollateralAssetsResponse {
+  assets: CollateralAsset[];
+}
+⋮----
+export interface SupplementaryCollateral {
+  ccy: string;
+  amt: string;
+}
+⋮----
+export interface GetFlexibleLoanCollateralAssetsRequest {
+  ccy?: string;
+  /** When the account has multiple active flexible-loan positions. */
+  ordId?: string;
+}
+⋮----
+/** When the account has multiple active flexible-loan positions. */
+⋮----
+export interface MaxLoanRequest {
+  borrowCcy: string;
+  supCollateral?: SupplementaryCollateral[];
+  /** When multiple active loans exist. */
+  ordId?: string;
+}
+⋮----
+/** When multiple active loans exist. */
+⋮----
+export interface MaxLoanResponse {
+  borrowCcy: string;
+  maxLoan: string;
+  notionalUsd: string;
+  remainingQuota: string;
+}
+⋮----
+export interface AdjustCollateralRequest {
+  type: 'add' | 'reduce';
+  collateralCcy: string;
+  collateralAmt: string;
+  /** When multiple active loans exist. */
+  ordId?: string;
+}
+⋮----
+/** When multiple active loans exist. */
+⋮----
+export interface LoanCurrencyData {
+  ccy: string;
+  amt: string;
+}
+⋮----
+export interface RiskWarningData {
+  instId: string;
+  liqPx: string;
+}
+⋮----
+export interface GetLoanInfoRequest {
+  /** When the account has multiple active flexible loans . */
+  ordId?: string;
+}
+⋮----
+/** When the account has multiple active flexible loans . */
+⋮----
+export interface LoanInfo {
+  /**
+   * Active loan / position id when the account can hold multiple loan orders.
+   */
+  ordId?: string;
+  loanNotionalUsd: string;
+  loanData: LoanCurrencyData[];
+  /** Adjusted collateral value in USD. */
+  collateralNotionalUsd: string;
+  collateralData: LoanCurrencyData[];
+  riskWarningData: RiskWarningData;
+  curLTV: string;
+  marginCallLTV: string;
+  liqLTV: string;
+}
+⋮----
+/**
+   * Active loan / position id when the account can hold multiple loan orders.
+   */
+⋮----
+/** Adjusted collateral value in USD. */
+⋮----
+export interface LoanHistoryRequest {
+  type?:
+    | 'borrowed'
+    | 'repaid'
+    | 'collateral_locked'
+    | 'collateral_released'
+    | 'forced_repayment_buy'
+    | 'forced_repayment_sell'
+    | 'forced_liquidation'
+    | 'partial_liquidation';
+  /** When multiple active loans exist. */
+  ordId?: string;
+  after?: string;
+  before?: string;
+  limit?: string;
+}
+⋮----
+/** When multiple active loans exist. */
+⋮----
+export interface LoanHistoryItem {
+  refId: string;
+  type: string;
+  ccy: string;
+  amt: string;
+  ts: string;
+}
+⋮----
+export interface AccruedInterestRequest {
+  ccy?: string;
+  /** When multiple active loans exist. */
+  ordId?: string;
+  after?: string;
+  before?: string;
+  limit?: string;
+}
+⋮----
+/** When multiple active loans exist. */
+⋮----
+export interface AccruedInterestItem {
+  refId: string;
+  ccy: string;
+  loan: string;
+  interest: string;
+  interestRate: string;
+  ts: string;
+}
+
+================
 File: src/types/rest/response/private-recurring-buy.ts
 ================
 export interface RecurringBuyOrderResult {
@@ -2492,6 +2868,80 @@ export interface SpreadCandle {
 }
 
 ================
+File: src/types/rest/response/private-stable-rewards.ts
+================
+export interface StableRewardsProductInfoDetail {
+  ccy: string;
+  settleCcy: string;
+  subFeeRate: string;
+  redemptFeeRate: string;
+  minSubAmt: string;
+  minRedeemAmt: string;
+  remainingSubQuota: string;
+  remainingRedemptQuota: string;
+  canRedeem: boolean;
+}
+⋮----
+export interface StableRewardsProductInfo {
+  details: StableRewardsProductInfoDetail[];
+  ts: string;
+}
+⋮----
+export interface StableRewardsQuote {
+  quoteId: string;
+  quoteAmt: string;
+  quoteCcy: string;
+  exchRate: string;
+  feeRate: string;
+  quoteTime: string;
+  ttlMs: string;
+}
+⋮----
+export interface StableRewardsTradeResult {
+  quoteId: string;
+  ordId: string;
+}
+⋮----
+export type StableRewardsBalanceState = 'earning' | 'pending';
+⋮----
+export interface StableRewardsBalanceDetail {
+  ccy: string;
+  amt: string;
+  totalEarnAccrual: string;
+  state: StableRewardsBalanceState;
+}
+⋮----
+export interface StableRewardsBalance {
+  details: StableRewardsBalanceDetail[];
+  ts: string;
+}
+⋮----
+export interface StableRewardsApyHistoryItem {
+  rate: string;
+  ts: string;
+}
+⋮----
+export type StableRewardsSubscribeRedeemType = 'subscribe' | 'redeem';
+⋮----
+export type StableRewardsSubscribeRedeemStatus =
+  | 'pending'
+  | 'success'
+  | 'failed';
+⋮----
+export interface StableRewardsSubscribeRedeemHistoryItem {
+  type: StableRewardsSubscribeRedeemType;
+  status: StableRewardsSubscribeRedeemStatus;
+  ccy: string;
+  settleCcy: string;
+  ccyAmt: string;
+  settleCcyAmt: string;
+  fee: string;
+  quoteId: string;
+  ordId: string;
+  ts: string;
+}
+
+================
 File: src/types/rest/response/private-subaccount.ts
 ================
 export interface SubAccount {
@@ -2586,6 +3036,59 @@ export interface ManagedSubAccountTransfer {
   type: string;
   subAcct: string;
   subUid: string;
+  ts: string;
+}
+
+================
+File: src/types/websockets/ws-api-response.ts
+================
+import { numberInString } from '../rest/shared.js';
+⋮----
+export interface WSAPICancelOrderResultV5 {
+  clOrdId: string;
+  ordId: string;
+  ts: numberInString;
+  sCode: string;
+  subCode?: string;
+  sMsg: string;
+}
+⋮----
+export interface WSAPISpreadPlaceOrderResultV5 {
+  clOrdId: string;
+  ordId: string;
+  tag: string;
+  sCode: numberInString;
+  subCode?: string;
+  sMsg: string;
+}
+⋮----
+export interface WSAPISpreadAmendOrderResultV5 {
+  clOrdId: string;
+  ordId: string;
+  reqId: string;
+  sCode: string;
+  subCode?: string;
+  sMsg: string;
+}
+⋮----
+export interface WSAPISpreadCancelOrderResultV5 {
+  clOrdId: string;
+  ordId: string;
+  sCode: string;
+  subCode?: string;
+  sMsg: string;
+}
+⋮----
+/**
+ * @see Ws public channel: estimated-price
+ */
+export type WsEstimatedPriceSettleType = 'settlement' | 'delivery' | 'exercise';
+⋮----
+export interface WsEstimatedPriceData {
+  instId: string;
+  instType: string;
+  settlePx: string;
+  settleType: WsEstimatedPriceSettleType;
   ts: string;
 }
 
@@ -2929,217 +3432,93 @@ export interface WsAPIOperationResponseMap {
 // https://www.okx.com/docs-v5/en/#spread-trading-websocket-trade-api-ws-cancel-all-orders
 
 ================
-File: src/websocket-api-client.ts
+File: src/types/websockets/ws-events.ts
 ================
-import { OrderIdRequest } from './types/rest/request/trade.js';
-import { OrderResult } from './types/rest/response/private-trade.js';
-import { WSAPIResponse } from './types/websockets/ws-api.js';
-import {
-  WSAPIAmendOrderRequestV5,
-  WSAPIAmendSpreadOrderRequestV5,
-  WSAPICancelSpreadOrderRequestV5,
-  WSAPIMassCancelOrdersRequestV5,
-  WSAPIPlaceOrderRequestV5,
-  WSAPIPlaceSpreadOrderRequestV5,
-  WSAPISpreadMassCancelOrdersRequestV5,
-} from './types/websockets/ws-api-request.js';
-import {
-  WSAPICancelOrderResultV5,
-  WSAPISpreadAmendOrderResultV5,
-  WSAPISpreadCancelOrderResultV5,
-  WSAPISpreadPlaceOrderResultV5,
-} from './types/websockets/ws-api-response.js';
-import { WSClientConfigurableOptions } from './types/websockets/ws-general.js';
-import { DefaultLogger } from './util/logger.js';
-import { WebsocketClient } from './websocket-client.js';
+import { WsChannel } from './ws-request.js';
 ⋮----
-/**
- * Configurable options specific to only the REST-like WebsocketAPIClient
- */
-export interface WSAPIClientConfigurableOptions {
-  /**
-   * Default: true
-   *
-   * Attach default event listeners, which will console log any high level
-   * events (opened/reconnecting/reconnected/etc).
-   *
-   * If you disable this, you should set your own event listeners
-   * on the embedded WS Client `wsApiClient.getWSClient().on(....)`.
-   */
-  attachEventListeners: boolean;
+export interface MessageEventLike {
+  target: WebSocket;
+  type: 'message';
+  data: string;
+}
+⋮----
+export function isMessageEvent(msg: unknown): msg is MessageEventLike
+⋮----
+export interface WsEvent {
+  event:
+    | 'error'
+    | 'login'
+    | 'subscribe'
+    | 'unsubscribe'
+    | 'channel-conn-count'
+    | 'notice';
+  code?: string;
+  msg?: string;
+  connId?: string;
+  arg?: any;
+  data?: any;
+}
+⋮----
+export interface WsDataEvent<T = any> {
+  arg: {
+    channel: WsChannel;
+    uid?: string;
+    instId?: string;
+    instFamily?: string;
+    instType?: string;
+  };
+  data: T;
+}
+⋮----
+export interface WsLoginEvent extends WsEvent {
+  event: 'login';
+}
+⋮----
+export interface WsChannelConnInfoEvent extends WsEvent {
+  event: 'channel-conn-count';
+  channel: string;
+  connId: string;
+  connCount: string;
+}
+⋮----
+export type WsResponse = WsEvent;
+
+================
+File: src/types/shared.ts
+================
+export interface APICredentials {
+  apiKey: string;
+  apiSecret: string;
+  apiPass: string;
 }
 ⋮----
 /**
-   * Default: true
-   *
-   * Attach default event listeners, which will console log any high level
-   * events (opened/reconnecting/reconnected/etc).
-   *
-   * If you disable this, you should set your own event listeners
-   * on the embedded WS Client `wsApiClient.getWSClient().on(....)`.
-   */
-⋮----
-/**
- * This is a minimal Websocket API wrapper around the WebsocketClient. It allows you to use the WebSocket API in a promise-driven way, send a request and await the response.
+ * The API Market represents the OKX Domain that you have signed up for. At this time, there are 4 supported domain groups:
  *
- * Note: You can also directly use the sendWSAPIRequest() method to make WS API calls, but some
- * may find the below methods slightly more intuitive.
- *
- * Refer to the WS API promises example for a more detailed example on using sendWSAPIRequest() directly:
- * https://github.com/tiagosiebler/okx-api/blob/master/examples/ws-api-trade-raw.ts
+ * - GLOBAL, otherwise known as "www.okx.com".
+ * - OPENAPI_GLOBAL, OKX Global REST at openapi.okx.com (same WS as GLOBAL).
+ * - EEA, otherwise known as "my.okx.com".
+ * - US, otherwise known as "app.okx.com".
  */
-export class WebsocketAPIClient
+export type APIMarket =
+  | 'prod' // same as GLOBAL. Kept for some backwards compatibility
+  // also known as "www.okx.com" or OKX Global: https://www.okx.com/docs-v5/en/#overview-production-trading-services
+  | 'GLOBAL'
+  // OKX Global REST at https://openapi.okx.com. WebSocket URLs unchanged (same as GLOBAL).
+  | 'OPENAPI_GLOBAL'
+  // also known as "my.okx.com" https://my.okx.com/docs-v5/en/#overview-production-trading-services
+  | 'EEA'
+  // also known as "app.okx.com" https://app.okx.com/docs-v5/en/#overview-production-trading-services
+  | 'US';
 ⋮----
-constructor(
-    options?: WSClientConfigurableOptions &
-      Partial<WSAPIClientConfigurableOptions>,
-    logger?: DefaultLogger,
-  )
+| 'prod' // same as GLOBAL. Kept for some backwards compatibility
+// also known as "www.okx.com" or OKX Global: https://www.okx.com/docs-v5/en/#overview-production-trading-services
 ⋮----
-public getWSClient(): WebsocketClient
+// OKX Global REST at https://openapi.okx.com. WebSocket URLs unchanged (same as GLOBAL).
 ⋮----
-public setTimeOffsetMs(newOffset: number): void
+// also known as "my.okx.com" https://my.okx.com/docs-v5/en/#overview-production-trading-services
 ⋮----
-/**
-   *
-   *
-   * OKX WebSocket API Methods
-   *
-   *
-   */
-⋮----
-/**
-   * Submit a new order
-   *
-   * https://www.okx.com/docs-v5/en/#order-book-trading-trade-ws-place-order
-   */
-submitNewOrder(
-    params: WSAPIPlaceOrderRequestV5,
-  ): Promise<WSAPIResponse<[OrderResult], 'order'>>
-⋮----
-/**
-   * Submit multiple orders in a batch
-   *
-   * https://www.okx.com/docs-v5/en/#order-book-trading-trade-ws-place-multiple-orders
-   */
-submitMultipleOrders(
-    params: WSAPIPlaceOrderRequestV5[],
-  ): Promise<WSAPIResponse<OrderResult[], 'batch-orders'>>
-⋮----
-/**
-   * Cancel a single order
-   *
-   * https://www.okx.com/docs-v5/en/#order-book-trading-trade-ws-cancel-order
-   */
-cancelOrder(
-    params: OrderIdRequest,
-  ): Promise<WSAPIResponse<[WSAPICancelOrderResultV5], 'cancel-order'>>
-⋮----
-/**
-   * Cancel multiple orders
-   *
-   * https://www.okx.com/docs-v5/en/#order-book-trading-trade-ws-cancel-multiple-orders
-   */
-cancelMultipleOrders(
-    params: OrderIdRequest[],
-  ): Promise<WSAPIResponse<WSAPICancelOrderResultV5[], 'batch-cancel-orders'>>
-⋮----
-/**
-   * Amend a single order
-   *
-   * https://www.okx.com/docs-v5/en/#order-book-trading-trade-ws-amend-order
-   */
-amendOrder(
-    params: WSAPIAmendOrderRequestV5,
-  ): Promise<WSAPIResponse<[OrderResult], 'amend-order'>>
-⋮----
-/**
-   * Amend multiple orders
-   *
-   * https://www.okx.com/docs-v5/en/#order-book-trading-trade-ws-amend-multiple-orders
-   */
-amendMultipleOrders(
-    params: WSAPIAmendOrderRequestV5[],
-  ): Promise<WSAPIResponse<[OrderResult], 'batch-amend-orders'>>
-⋮----
-/**
-   * Mass cancel orders
-   *
-   * https://www.okx.com/docs-v5/en/#order-book-trading-trade-ws-mass-cancel-order
-   */
-massCancelOrders(
-    params: WSAPIMassCancelOrdersRequestV5,
-  ): Promise<WSAPIResponse<[{ result: boolean }], 'mass-cancel'>>
-⋮----
-/**
-   * Submit a new spread order
-   *
-   * https://www.okx.com/docs-v5/en/#spread-trading-websocket-trade-api-ws-place-order
-   */
-submitSpreadOrder(
-    params: WSAPIPlaceSpreadOrderRequestV5,
-  ): Promise<WSAPIResponse<[WSAPISpreadPlaceOrderResultV5], 'sprd-order'>>
-⋮----
-/**
-   * Amend a spread order
-   *
-   * https://www.okx.com/docs-v5/en/#spread-trading-websocket-trade-api-ws-amend-order
-   */
-amendSpreadOrder(
-    params: WSAPIAmendSpreadOrderRequestV5,
-  ): Promise<
-    WSAPIResponse<[WSAPISpreadAmendOrderResultV5], 'sprd-amend-order'>
-  >
-⋮----
-/**
-   * Cancel a spread order
-   *
-   * https://www.okx.com/docs-v5/en/#spread-trading-websocket-trade-api-ws-cancel-order
-   */
-cancelSpreadOrder(
-    params: WSAPICancelSpreadOrderRequestV5,
-  ): Promise<
-    WSAPIResponse<[WSAPISpreadCancelOrderResultV5], 'sprd-cancel-order'>
-  >
-⋮----
-/**
-   * Mass cancel spread orders
-   *
-   * https://www.okx.com/docs-v5/en/#spread-trading-websocket-trade-api-ws-cancel-all-orders
-   */
-massCancelSpreadOrders(
-    params: WSAPISpreadMassCancelOrdersRequestV5,
-  ): Promise<WSAPIResponse<[{ result: boolean }], 'sprd-mass-cancel'>>
-⋮----
-/**
-   *
-   *
-   *
-   *
-   *
-   *
-   *
-   * Private methods for handling some of the convenience/automation provided by the WS API Client
-   *
-   *
-   *
-   *
-   *
-   *
-   *
-   */
-⋮----
-public connectWSAPI()
-⋮----
-private setupDefaultEventListeners()
-⋮----
-/**
-       * General event handlers for monitoring the WebsocketClient
-       */
-⋮----
-// Blind JSON.stringify can fail on circular references
-⋮----
-// JSON.stringify({ ...data, target: 'WebSocket' }),
+// also known as "app.okx.com" https://app.okx.com/docs-v5/en/#overview-production-trading-services
 
 ================
 File: src/websocket-client-legacy.ts
@@ -3738,89 +4117,162 @@ File: tsconfig.linting.json
 }
 
 ================
-File: src/types/rest/request/convert.ts
+File: src/types/rest/request/funding.ts
 ================
-export interface ConvertQuoteEstimateRequest {
-  baseCcy: string;
-  quoteCcy: string;
-  side: string;
-  rfqSz: string;
-  rfqSzCcy: string;
-  clTReqId?: string;
-  tag?: string;
-  /** 0: standard convert (default), 1: large order convert for VIP */
-  convertMode?: '0' | '1';
+export interface FundsTransferRequest {
+  ccy: string;
+  amt: string;
+  from: '6' | '18';
+  to: '6' | '18';
+  subAcct?: string;
+  type?: '0' | '1' | '2' | '3' | '4';
+  loanTrans?: boolean;
+  clientId?: string;
+  omitPosRisk?: string;
 }
 ⋮----
-/** 0: standard convert (default), 1: large order convert for VIP */
-⋮----
-export interface ConvertTradeRequest {
-  quoteId: string;
-  baseCcy: string;
-  quoteCcy: string;
-  side: string;
-  sz: string;
-  szCcy: string;
-  clTReqId?: string;
-  tag?: string;
-  /** 0: standard convert (default), 1: large order convert for VIP */
-  convertMode?: '0' | '1';
+export interface WithdrawRequest {
+  ccy: string;
+  amt: string;
+  dest: '3' | '4';
+  toAddr: string;
+  /**
+   * Address type:
+   * - 1: wallet address, email, phone, or login account name
+   * - 2: UID (only for whitelisted users; applicable only when dest=3)
+   */
+  toAddrType?: '1' | '2';
+  chain?: string;
+  areaCode?: string;
+  clientId?: string;
+  // Recipient information for specific entity users doing on-chain/lightning withdrawal
+  rcvrInfo?: {
+    // Required: 'exchange' for exchange wallet, 'private' for private wallet
+    walletType: 'exchange' | 'private';
+    // Exchange ID (required if walletType = 'exchange'). Use '0' if exchange not in list
+    exchId?: string;
+    // Receiver's first name (required if walletType = 'exchange')
+    rcvrFirstName?: string;
+    // Receiver's last name (required if walletType = 'exchange')
+    rcvrLastName?: string;
+    // Recipient's country - English name or ISO 3166-1 two-letter code
+    rcvrCountry?: string;
+    // State/Province of the recipient
+    rcvrCountrySubDivision?: string;
+    // Town/city where the recipient is located
+    rcvrTownName?: string;
+    // Recipient's street address
+    rcvrStreetName?: string;
+  };
 }
 ⋮----
-/** 0: standard convert (default), 1: large order convert for VIP */
-
-================
-File: src/types/rest/request/dual-investment.ts
-================
-export interface GetDcdProductsRequest {
-  baseCcy: string;
-  quoteCcy: string;
-  optType: 'C' | 'P';
+/**
+   * Address type:
+   * - 1: wallet address, email, phone, or login account name
+   * - 2: UID (only for whitelisted users; applicable only when dest=3)
+   */
+⋮----
+// Recipient information for specific entity users doing on-chain/lightning withdrawal
+⋮----
+// Required: 'exchange' for exchange wallet, 'private' for private wallet
+⋮----
+// Exchange ID (required if walletType = 'exchange'). Use '0' if exchange not in list
+⋮----
+// Receiver's first name (required if walletType = 'exchange')
+⋮----
+// Receiver's last name (required if walletType = 'exchange')
+⋮----
+// Recipient's country - English name or ISO 3166-1 two-letter code
+⋮----
+// State/Province of the recipient
+⋮----
+// Town/city where the recipient is located
+⋮----
+// Recipient's street address
+⋮----
+/**
+ * @see GET /api/v5/public/funding-rate
+ * `instId` may be a specific instrument, or the literal `ANY` for all perpetuals and X-Perp (FUTURES) contracts.
+ */
+export interface GetFundingRateRequest {
+  instId: string;
 }
 ⋮----
-export interface RequestDcdQuoteRequest {
-  productId: string;
-  notionalSz: string;
-  notionalCcy: string;
-}
-⋮----
-export interface SubmitDcdTradeRequest {
-  quoteId: string;
-}
-⋮----
-export interface RequestDcdRedeemQuoteRequest {
-  ordId: string;
-}
-⋮----
-export interface SubmitDcdRedeemRequest {
-  ordId: string;
-  quoteId: string;
-}
-⋮----
-export interface GetDcdOrderStatusRequest {
-  ordId: string;
-}
-⋮----
-export type DcdOrderState =
-  | 'initial'
-  | 'live'
-  | 'pending_settle'
-  | 'settled'
-  | 'pending_redeem'
-  | 'redeemed'
-  | 'rejected';
-⋮----
-export interface GetDcdOrderHistoryRequest {
-  ordId?: string;
-  productId?: string;
-  uly?: string;
-  state?: DcdOrderState;
-  beginId?: string;
-  endId?: string;
-  begin?: string;
-  end?: string;
+export interface FundingRateRequest {
+  /** Perpetual or X-Perp FUTURES instrument id (not `ANY` on this route). */
+  instId: string;
+  before?: string;
+  after?: string;
   limit?: string;
 }
+⋮----
+/** Perpetual or X-Perp FUTURES instrument id (not `ANY` on this route). */
+⋮----
+export interface GetDepositWithdrawStatusRequest {
+  wdId?: string;
+  txId?: string;
+  ccy?: string;
+  to?: string;
+  chain?: string;
+}
+⋮----
+export interface GetDepositHistoryRequest {
+  ccy?: string; // Currency, e.g. BTC
+  depId?: string; // Deposit ID
+  fromWdId?: string; // Internal transfer initiator's withdrawal ID
+  txId?: string; // Hash record of the deposit
+  type?: '3' | '4'; // Deposit Type: 3=internal transfer, 4=deposit from chain
+  state?: '0' | '1' | '2' | '8' | '11' | '12' | '13' | '14' | '17'; // Status of deposit
+  after?: string; // Pagination of data to return records earlier than the requested ts (Unix timestamp in milliseconds)
+  before?: string; // Pagination of data to return records newer than the requested ts (Unix timestamp in milliseconds)
+  limit?: string; // Number of results per request. Max is 100; default is 100
+}
+⋮----
+ccy?: string; // Currency, e.g. BTC
+depId?: string; // Deposit ID
+fromWdId?: string; // Internal transfer initiator's withdrawal ID
+txId?: string; // Hash record of the deposit
+type?: '3' | '4'; // Deposit Type: 3=internal transfer, 4=deposit from chain
+state?: '0' | '1' | '2' | '8' | '11' | '12' | '13' | '14' | '17'; // Status of deposit
+after?: string; // Pagination of data to return records earlier than the requested ts (Unix timestamp in milliseconds)
+before?: string; // Pagination of data to return records newer than the requested ts (Unix timestamp in milliseconds)
+limit?: string; // Number of results per request. Max is 100; default is 100
+⋮----
+export interface UnlockTravelRuleDepositRequest {
+  depId: string;
+  // Required originator information depends on the user's entity.
+  questionnaire: {
+    personType: '1' | '2'; // 1: self, 2: third party
+    walletType: 'exchange' | 'private';
+    exchId?: string; // Required for exchange wallets; use '0' if not listed
+    exchName?: string; // Required when exchId = '0'
+    origFirstName?: string; // Required for a natural person without origCompanyName
+    origLastName?: string; // Required for a natural person without origCompanyName
+    origCompanyName?: string; // Required for a legal entity without origFirstName and origLastName
+    origCountry?: string; // Country of residence or registration, ISO 3166-1 alpha-2
+    origGeoAddress?: string; // Full address on one line
+    origDob?: string; // Date of birth or incorporation / registration, YYYY-MM-DD
+    origPob?: string; // Place of birth or country of registration, ISO 3166-1 alpha-2
+    origNationality?: string; // Required for a natural person, ISO 3166-1 alpha-2
+    brazilClassificationCode?: string; // Transfer purpose: Annex I below USD 50,000, Annex II otherwise; currently optional for OKX Brazil
+  };
+}
+⋮----
+// Required originator information depends on the user's entity.
+⋮----
+personType: '1' | '2'; // 1: self, 2: third party
+⋮----
+exchId?: string; // Required for exchange wallets; use '0' if not listed
+exchName?: string; // Required when exchId = '0'
+origFirstName?: string; // Required for a natural person without origCompanyName
+origLastName?: string; // Required for a natural person without origCompanyName
+origCompanyName?: string; // Required for a legal entity without origFirstName and origLastName
+origCountry?: string; // Country of residence or registration, ISO 3166-1 alpha-2
+origGeoAddress?: string; // Full address on one line
+origDob?: string; // Date of birth or incorporation / registration, YYYY-MM-DD
+origPob?: string; // Place of birth or country of registration, ISO 3166-1 alpha-2
+origNationality?: string; // Required for a natural person, ISO 3166-1 alpha-2
+brazilClassificationCode?: string; // Transfer purpose: Annex I below USD 50,000, Annex II otherwise; currently optional for OKX Brazil
 
 ================
 File: src/types/rest/request/okusd.ts
@@ -3838,296 +4290,6 @@ export interface RedeemOkusdRequest {
 }
 ⋮----
 /** "1" = fast (real-time); "2" = standard (D+5/D+6) */
-
-================
-File: src/types/rest/request/stable-rewards.ts
-================
-export interface GetStableRewardsProductInfoRequest {
-  ccy: string;
-}
-⋮----
-export interface RequestStableRewardsQuoteRequest {
-  ccy: string;
-  settleCcy: string;
-  action: 'subscribe' | 'redeem';
-  amt: string;
-}
-⋮----
-export interface SubmitStableRewardsTradeRequest {
-  quoteId: string;
-}
-⋮----
-export interface GetStableRewardsBalanceRequest {
-  ccy?: string;
-}
-⋮----
-export interface GetStableRewardsApyHistoryRequest {
-  ccy: string;
-  days?: string;
-}
-⋮----
-export interface GetStableRewardsSubscribeRedeemHistoryRequest {
-  ccy: string;
-  type?: 'subscribe' | 'redeem';
-  status?: 'pending' | 'success' | 'failed';
-  after?: string;
-  before?: string;
-  limit?: string;
-}
-
-================
-File: src/types/rest/response/private-dual-investment.ts
-================
-export interface DcdCurrencyPair {
-  baseCcy: string;
-  quoteCcy: string;
-  optType: 'C' | 'P';
-  uly: string;
-}
-⋮----
-export interface DcdProduct {
-  absYield: string;
-  annualizedYield: string;
-  baseCcy: string;
-  quoteCcy: string;
-  expTime: string;
-  interestAccrualTime: string;
-  listTime: string;
-  maxSize: string;
-  minSize: string;
-  notionalCcy: string;
-  optType: 'C' | 'P';
-  productId: string;
-  quoteTime: string;
-  redeemEndTime: string;
-  redeemStartTime: string;
-  stepSz: string;
-  tradeEndTime: string;
-  strike: string;
-  uly: string;
-}
-⋮----
-export interface DcdQuote {
-  absYield: string;
-  annualizedYield: string;
-  interestAccrualTime: string;
-  notionalSz: string;
-  notionalCcy: string;
-  productId: string;
-  quoteId: string;
-  validUntil: string;
-  idxPx: string;
-}
-⋮----
-export type DcdTradeOrderState =
-  | 'initial'
-  | 'pending_book'
-  | 'live'
-  | 'rejected';
-⋮----
-export interface DcdTradeResult {
-  quoteId: string;
-  ordId: string;
-  state: DcdTradeOrderState;
-}
-⋮----
-export interface DcdRedeemQuote {
-  ordId: string;
-  quoteId: string;
-  redeemCcy: string;
-  redeemSz: string;
-  termRate: string;
-  validUntil: string;
-}
-⋮----
-export type DcdRedeemConfirmState =
-  | 'pending_redeem_booking'
-  | 'pending_redeem'
-  | 'redeeming'
-  | 'redeemed';
-⋮----
-export interface DcdRedeemResult {
-  ordId: string;
-  state: DcdRedeemConfirmState;
-}
-⋮----
-export type DcdOrderStatusState =
-  | 'initial'
-  | 'live'
-  | 'pending_settle'
-  | 'settled'
-  | 'pending_redeem'
-  | 'redeemed'
-  | 'rejected';
-⋮----
-export interface DcdOrderStatus {
-  ordId: string;
-  state: DcdOrderStatusState;
-}
-⋮----
-export interface DcdOrderHistoryItem {
-  ordId: string;
-  quoteId: string;
-  state: DcdOrderStatusState;
-  productId: string;
-  baseCcy: string;
-  quoteCcy: string;
-  uly: string;
-  strike: string;
-  notionalSz: string;
-  notionalCcy: string;
-  absYield: string;
-  annualizedYield: string;
-  yieldSz: string;
-  yieldCcy: string;
-  settleSz: string;
-  settleCcy: string;
-  settlePx: string;
-  settleTime: string;
-  expTime: string;
-  redeemStartTime: string;
-  redeemEndTime: string;
-  cTime: string;
-  uTime: string;
-}
-
-================
-File: src/types/rest/response/private-flexible-loan.ts
-================
-export interface CollateralAsset {
-  ccy: string;
-  amt: string;
-  notionalUsd: string;
-}
-⋮----
-export interface CollateralAssetsResponse {
-  assets: CollateralAsset[];
-}
-⋮----
-export interface SupplementaryCollateral {
-  ccy: string;
-  amt: string;
-}
-⋮----
-export interface GetFlexibleLoanCollateralAssetsRequest {
-  ccy?: string;
-  /** When the account has multiple active flexible-loan positions. */
-  ordId?: string;
-}
-⋮----
-/** When the account has multiple active flexible-loan positions. */
-⋮----
-export interface MaxLoanRequest {
-  borrowCcy: string;
-  supCollateral?: SupplementaryCollateral[];
-  /** When multiple active loans exist. */
-  ordId?: string;
-}
-⋮----
-/** When multiple active loans exist. */
-⋮----
-export interface MaxLoanResponse {
-  borrowCcy: string;
-  maxLoan: string;
-  notionalUsd: string;
-  remainingQuota: string;
-}
-⋮----
-export interface AdjustCollateralRequest {
-  type: 'add' | 'reduce';
-  collateralCcy: string;
-  collateralAmt: string;
-  /** When multiple active loans exist. */
-  ordId?: string;
-}
-⋮----
-/** When multiple active loans exist. */
-⋮----
-export interface LoanCurrencyData {
-  ccy: string;
-  amt: string;
-}
-⋮----
-export interface RiskWarningData {
-  instId: string;
-  liqPx: string;
-}
-⋮----
-export interface GetLoanInfoRequest {
-  /** When the account has multiple active flexible loans . */
-  ordId?: string;
-}
-⋮----
-/** When the account has multiple active flexible loans . */
-⋮----
-export interface LoanInfo {
-  /**
-   * Active loan / position id when the account can hold multiple loan orders.
-   */
-  ordId?: string;
-  loanNotionalUsd: string;
-  loanData: LoanCurrencyData[];
-  /** Adjusted collateral value in USD. */
-  collateralNotionalUsd: string;
-  collateralData: LoanCurrencyData[];
-  riskWarningData: RiskWarningData;
-  curLTV: string;
-  marginCallLTV: string;
-  liqLTV: string;
-}
-⋮----
-/**
-   * Active loan / position id when the account can hold multiple loan orders.
-   */
-⋮----
-/** Adjusted collateral value in USD. */
-⋮----
-export interface LoanHistoryRequest {
-  type?:
-    | 'borrowed'
-    | 'repaid'
-    | 'collateral_locked'
-    | 'collateral_released'
-    | 'forced_repayment_buy'
-    | 'forced_repayment_sell'
-    | 'forced_liquidation'
-    | 'partial_liquidation';
-  /** When multiple active loans exist. */
-  ordId?: string;
-  after?: string;
-  before?: string;
-  limit?: string;
-}
-⋮----
-/** When multiple active loans exist. */
-⋮----
-export interface LoanHistoryItem {
-  refId: string;
-  type: string;
-  ccy: string;
-  amt: string;
-  ts: string;
-}
-⋮----
-export interface AccruedInterestRequest {
-  ccy?: string;
-  /** When multiple active loans exist. */
-  ordId?: string;
-  after?: string;
-  before?: string;
-  limit?: string;
-}
-⋮----
-/** When multiple active loans exist. */
-⋮----
-export interface AccruedInterestItem {
-  refId: string;
-  ccy: string;
-  loan: string;
-  interest: string;
-  interestRate: string;
-  ts: string;
-}
 
 ================
 File: src/types/rest/response/private-funding.ts
@@ -4373,78 +4535,925 @@ export interface OkusdRedeemResult {
 }
 
 ================
-File: src/types/rest/response/private-stable-rewards.ts
+File: src/types/rest/response/private-trade.ts
 ================
-export interface StableRewardsProductInfoDetail {
-  ccy: string;
-  settleCcy: string;
-  subFeeRate: string;
-  redemptFeeRate: string;
-  minSubAmt: string;
-  minRedeemAmt: string;
-  remainingSubQuota: string;
-  remainingRedemptQuota: string;
-  canRedeem: boolean;
+import {
+  AlgoOrderState,
+  AlgoOrderType,
+  AlgoPositionSide,
+  numberInString,
+  OrderState,
+  OrderType,
+  PositionSide,
+} from '../shared.js';
+⋮----
+/**
+ * Nested rows in `attachAlgoOrds` on orders / history (incl. trailing stop fields)
+ */
+export interface AttachAlgoOrderDetail {
+  attachAlgoClOrdId?: string;
+  tpTriggerPx?: string;
+  tpTriggerRatio?: string;
+  tpOrdPx?: string;
+  tpOrdKind?: string;
+  slTriggerPx?: string;
+  slTriggerRatio?: string;
+  slOrdPx?: string;
+  tpTriggerPxType?: string;
+  slTriggerPxType?: string;
+  sz?: string;
+  amendPxOnTriggerType?: string;
+  callbackRatio?: string;
+  callbackSpread?: string;
+  activePx?: string;
 }
 ⋮----
-export interface StableRewardsProductInfo {
-  details: StableRewardsProductInfoDetail[];
-  ts: string;
-}
-⋮----
-export interface StableRewardsQuote {
-  quoteId: string;
-  quoteAmt: string;
-  quoteCcy: string;
-  exchRate: string;
-  feeRate: string;
-  quoteTime: string;
-  ttlMs: string;
-}
-⋮----
-export interface StableRewardsTradeResult {
-  quoteId: string;
+export interface OrderResult {
+  clOrdId: string;
   ordId: string;
-}
-⋮----
-export type StableRewardsBalanceState = 'earning' | 'pending';
-⋮----
-export interface StableRewardsBalanceDetail {
-  ccy: string;
-  amt: string;
-  totalEarnAccrual: string;
-  state: StableRewardsBalanceState;
-}
-⋮----
-export interface StableRewardsBalance {
-  details: StableRewardsBalanceDetail[];
+  tag: string;
   ts: string;
+  sCode: numberInString;
+  subCode?: string;
+  sMsg: string;
 }
 ⋮----
-export interface StableRewardsApyHistoryItem {
-  rate: string;
-  ts: string;
+export interface CancelledOrderResult {
+  clOrdId: string;
+  ordId: string;
+  sCode: string;
+  subCode?: string;
+  sMsg: string;
 }
 ⋮----
-export type StableRewardsSubscribeRedeemType = 'subscribe' | 'redeem';
+export interface AmendedOrder {
+  clOrdId: string;
+  ordId: string;
+  reqId: string;
+  sCode: string;
+  subCode?: string;
+  sMsg: string;
+}
+export interface ClosedPositions {
+  instId: string;
+  posSide: PositionSide;
+}
 ⋮----
-export type StableRewardsSubscribeRedeemStatus =
-  | 'pending'
-  | 'success'
-  | 'failed';
-⋮----
-export interface StableRewardsSubscribeRedeemHistoryItem {
-  type: StableRewardsSubscribeRedeemType;
-  status: StableRewardsSubscribeRedeemStatus;
+export interface OrderDetails {
+  instType: string;
+  instId: string;
   ccy: string;
-  settleCcy: string;
-  ccyAmt: string;
-  settleCcyAmt: string;
+  ordId: string;
+  clOrdId: string;
+  tag: string;
+  px: string;
+  sz: string;
+  pnl: string;
+  ordType: OrderType;
+  side: string;
+  posSide: PositionSide;
+  tdMode: string;
+  accFillSz: string;
+  fillPx: string;
+  tradeId: string;
+  fillSz: string;
+  fillTime: string;
+  state: OrderState;
+  avgPx: string;
+  lever: string;
+  tpTriggerPx: string;
+  tpTriggerPxType: string;
+  tpOrdPx: string;
+  slTriggerPx: string;
+  slTriggerPxType: string;
+  slOrdPx: string;
+  attachAlgoOrds?: AttachAlgoOrderDetail[];
+  feeCcy: string;
   fee: string;
-  quoteId: string;
+  rebateCcy: string;
+  rebate: string;
+  tgtCcy: string;
+  category: string;
+  outcome?: string;
+  uTime: string;
+  cTime: string;
+}
+⋮----
+export interface OrderListItem {
+  accFillSz: string;
+  avgPx: string;
+  cTime: string;
+  category: string;
+  ccy: string;
+  clOrdId: string;
+  fee: string;
+  feeCcy: string;
+  fillPx: string;
+  fillSz: string;
+  fillTime: string;
+  instId: string;
+  instType: string;
+  lever: string;
   ordId: string;
+  ordType: OrderType;
+  pnl: string;
+  posSide: PositionSide;
+  px: string;
+  pxUsd: string;
+  pxVol: string;
+  pxType: string;
+  rebate: string;
+  rebateCcy: string;
+  side: string;
+  attachAlgoClOrdId: string;
+  slOrdPx: string;
+  slTriggerPx: string;
+  slTriggerPxType: string;
+  state: OrderState;
+  stpId: string;
+  stpMode: string;
+  sz: string;
+  tag: string;
+  tgtCcy: string;
+  tdMode: string;
+  source: string;
+  tpOrdPx: string;
+  tpTriggerPx: string;
+  tpTriggerPxType: string;
+  tradeId: string;
+  reduceOnly: string;
+  quickMgnType: string;
+  algoClOrdId: string;
+  algoId: string;
+  uTime: string;
+  attachAlgoOrds?: AttachAlgoOrderDetail[];
+  outcome?: string;
+}
+⋮----
+export interface HistoricOrder {
+  instType: string;
+  instId: string;
+  ccy: string;
+  ordId: string;
+  clOrdId: string;
+  tag: string;
+  px: string;
+  pxUsd: string;
+  pxVol: string;
+  pxType: string;
+  sz: string;
+  ordType: OrderType;
+  side: string;
+  posSide: PositionSide;
+  tdMode: string;
+  accFillSz: string;
+  fillPx: string;
+  tradeId: string;
+  fillSz: string;
+  fillTime: string;
+  state: OrderState;
+  avgPx: string;
+  lever: string;
+  attachAlgoClOrdId: string;
+  tpTriggerPx: string;
+  tpTriggerPxType: string;
+  tpOrdPx: string;
+  slTriggerPx: string;
+  slTriggerPxType: string;
+  slOrdPx: string;
+  attachAlgoOrds?: AttachAlgoOrderDetail[];
+  stpId: string;
+  stpMode: string;
+  feeCcy: string;
+  fee: string;
+  rebateCcy: string;
+  source: string;
+  rebate: string;
+  tgtCcy: string;
+  pnl: string;
+  category: string;
+  reduceOnly: string;
+  cancelSource: string;
+  cancelSourceReason: string;
+  algoClOrdId: string;
+  algoId: string;
+  outcome?: string;
+  uTime: string;
+  cTime: string;
+}
+⋮----
+export interface OrderFill {
+  instType: string;
+  instId: string;
+  tradeId: string;
+  ordId: string;
+  clOrdId: string;
+  billId: string;
+  tag: string;
+  fillPx: string;
+  fillSz: string;
+  side: string;
+  posSide: PositionSide;
+  execType: string;
+  feeCcy: string;
+  fee: string;
   ts: string;
 }
+⋮----
+export interface AlgoOrderResult {
+  algoId: string;
+  algoClOrdId: string;
+  sCode: string;
+  sMsg: string;
+}
+⋮----
+export interface AmendAlgoOrderResult extends AlgoOrderResult {
+  reqId: string;
+}
+⋮----
+export interface AlgoOrderDetailsResult {
+  instType: string;
+  instId: string;
+  ordId: string;
+  ordIdList: string[];
+  ccy: string;
+  clOrdId: string;
+  algoId: string;
+  attachAlgoOrds?: AttachAlgoOrderDetail[];
+  sz: string;
+  closeFraction: string;
+  ordType: AlgoOrderType;
+  side: string;
+  posSide: AlgoPositionSide;
+  tdMode: string;
+  tgtCcy: string;
+  state: AlgoOrderState;
+  lever: string;
+  tpTriggerPx: string;
+  tpTriggerPxType: string;
+  tpOrdPx: string;
+  slTriggerPx: string;
+  slTriggerPxType: string;
+  slOrdPx: string;
+  triggerPx: string;
+  triggerPxType: string;
+  ordPx: string;
+  actualSz: string;
+  actualPx: string;
+  actualSide: string;
+  pxVar: string;
+  pxSpread: string;
+  pxLimit: string;
+  szLimit: string;
+  tag: string;
+  timeInterval: string;
+  callbackRatio: string;
+  callbackSpread: string;
+  activePx: string;
+  moveTriggerPx: string;
+  reduceOnly: string;
+  triggerTime: string;
+  quickMgnType: string;
+  last: string;
+  failCode: string;
+  algoClOrdId: string;
+  amendPxOnTriggerType: string;
+  cTime: string;
+  isTradeBorrowMode: boolean;
+  chaseType?: string;
+  chaseVal?: string;
+  maxChaseType?: string;
+  maxChaseVal?: string;
+  /** Sub-order type for trigger orders: fok, ioc, chase, or empty. */
+  advanceOrdType?: string;
+  /** Chase params when advanceOrdType is chase. */
+  advChaseParams?: {
+    chaseType?: string;
+    chaseVal?: string;
+    maxChaseType?: string;
+    maxChaseVal?: string;
+  }[];
+  /** algoId(s) of algo order(s) spawned when trigger fires (chase). Empty before trigger. */
+  subAlgoIdList?: string[];
+}
+⋮----
+/** Sub-order type for trigger orders: fok, ioc, chase, or empty. */
+⋮----
+/** Chase params when advanceOrdType is chase. */
+⋮----
+/** algoId(s) of algo order(s) spawned when trigger fires (chase). Empty before trigger. */
+⋮----
+export interface AlgoOrderListItem {
+  activePx: string;
+  actualPx: string;
+  actualSide: string;
+  actualSz: string;
+  algoId: string;
+  attachAlgoOrds?: AttachAlgoOrderDetail[];
+  cTime: string;
+  callbackRatio: string;
+  callbackSpread: string;
+  ccy: string;
+  clOrdId: string;
+  instId: string;
+  instType: string;
+  lever: string;
+  moveTriggerPx: string;
+  ordId: string;
+  ordIdList: string[];
+  ordPx: string;
+  ordType: AlgoOrderType;
+  posSide: AlgoPositionSide;
+  pxLimit: string;
+  pxSpread: string;
+  pxVar: string;
+  side: string;
+  slOrdPx: string;
+  slTriggerPx: string;
+  slTriggerPxType: string;
+  state: AlgoOrderState;
+  sz: string;
+  closeFraction: string;
+  szLimit: string;
+  tag: string;
+  tdMode: string;
+  tgtCcy: string;
+  timeInterval: string;
+  tpOrdPx: string;
+  tpTriggerPx: string;
+  tpTriggerPxType: string;
+  triggerPx: string;
+  reduceOnly: string;
+  triggerPxType: string;
+  quickMgnType: string;
+  last: string;
+  failCode: string;
+  algoClOrdId: string;
+  triggerTime: string;
+  amendPxOnTriggerType: string;
+  isTradeBorrowMode: boolean;
+  chaseType?: string;
+  chaseVal?: string;
+  maxChaseType?: string;
+  maxChaseVal?: string;
+  advanceOrdType?: string;
+  advChaseParams?: {
+    chaseType?: string;
+    chaseVal?: string;
+    maxChaseType?: string;
+    maxChaseVal?: string;
+  }[];
+  subAlgoIdList?: string[];
+}
+⋮----
+export interface HistoricAlgoOrder {
+  activePx: string;
+  actualPx: string;
+  actualSide: string;
+  actualSz: string;
+  algoClOrdId: string;
+  algoId: string;
+  attachAlgoOrds?: AttachAlgoOrderDetail[];
+  cTime: string;
+  callbackRatio: string;
+  callbackSpread: string;
+  ccy: string;
+  clOrdId: string;
+  closeFraction: string;
+  failCode: string;
+  instId: string;
+  instType: string;
+  last: string;
+  lever: string;
+  moveTriggerPx: string;
+  ordId: string;
+  ordIdList: string[];
+  ordPx: string;
+  ordType: AlgoOrderType;
+  posSide: AlgoPositionSide;
+  pxLimit: string;
+  pxSpread: string;
+  pxVar: string;
+  quickMgnType: string;
+  reduceOnly: string;
+  side: string;
+  slOrdPx: string;
+  slTriggerPx: string;
+  slTriggerPxType: string;
+  state: AlgoOrderState;
+  sz: string;
+  szLimit: string;
+  tag: string;
+  tdMode: string;
+  tgtCcy: string;
+  timeInterval: string;
+  tpOrdPx: string;
+  tpTriggerPx: string;
+  tpTriggerPxType: string;
+  triggerPx: string;
+  triggerPxType: string;
+  triggerTime: string;
+  amendPxOnTriggerType: string;
+  isTradeBorrowMode: boolean;
+  chaseType?: string;
+  chaseVal?: string;
+  maxChaseType?: string;
+  maxChaseVal?: string;
+  advanceOrdType?: string;
+  advChaseParams?: {
+    chaseType?: string;
+    chaseVal?: string;
+    maxChaseType?: string;
+    maxChaseVal?: string;
+  }[];
+  subAlgoIdList?: string[];
+}
+⋮----
+export interface CancelAllAfterResponse {
+  triggerTime: string;
+  tag: string;
+  ts: string;
+}
+
+================
+File: src/types/websockets/ws-api-request.ts
+================
+import type {
+  AmendAttachedTrailingStop,
+  AttachAlgoOrdRequest,
+} from '../rest/request/trade.js';
+import {
+  numberInString,
+  OrderSide,
+  OrderType,
+  PositionSide,
+  TradeMode,
+} from '../rest/shared.js';
+⋮----
+export interface WSAPIPlaceOrderRequestV5 {
+  /** Instrument ID. Deprecated March 2026; use instIdCode for lower latency. */
+  instId?: string;
+  /** Instrument ID code. Takes precedence over instId if both provided. Use Get instruments to map. */
+  instIdCode?: number;
+  tdMode: TradeMode;
+  ccy?: string;
+  clOrdId?: string;
+  tag?: string;
+  side: OrderSide;
+  posSide?: PositionSide;
+  ordType: OrderType;
+  /** Quantity to buy or sell */
+  sz: numberInString;
+  px?: numberInString;
+  pxUsd?: numberInString;
+  pxVol?: numberInString;
+  reduceOnly?: boolean;
+  /** A spot buy on BTC-USDT with "base_ccy" would mean the QTY (sz) is in USDT */
+  tgtCcy?: 'base_ccy' | 'quote_ccy';
+  /**
+   * Maximum acceptable slippage for spot and spot margin market-side orders, where tgtCcy is the received currency (base_ccy for buy, quote_ccy for sell).
+   * Range: 0 to 0.05 (0% to 5%, inclusive). Up to 2 decimal places, e.g. 0.01 (1%) and 0.0123 (1.23%). Defaults to 0.00% if not specified.
+   * Only applicable to SPOT and SPOT margin market orders. Cannot be amended on an existing order.
+   */
+  slippagePct?: string;
+  banAmend?: boolean;
+  tradeQuoteCcy?: string;
+  stpMode?: 'cancel_maker' | 'cancel_taker' | 'cancel_both';
+  /**
+   * RPI taker access for limit/market/fok/ioc. Default false.
+   * Alias `isElpTakerAccess` accepted until 2026-10-31.
+   */
+  rpiTakerAccess?: boolean;
+  /** @deprecated Use `rpiTakerAccess`. Alias until 2026-10-31. */
+  isElpTakerAccess?: boolean;
+  /** RPI maker spacing: auto-round price when true. Only for ordType rpi. */
+  rpiPxRound?: boolean;
+  /** EVENTS: `"1"` for non-`post_only` orders when required (error 54086 if missing). Ignored since 2026-07-24. */
+  speedBump?: string;
+  /** EVENTS: `yes` or `no`. */
+  outcome?: string;
+  attachAlgoOrds?: AttachAlgoOrdRequest[];
+}
+⋮----
+/** Instrument ID. Deprecated March 2026; use instIdCode for lower latency. */
+⋮----
+/** Instrument ID code. Takes precedence over instId if both provided. Use Get instruments to map. */
+⋮----
+/** Quantity to buy or sell */
+⋮----
+/** A spot buy on BTC-USDT with "base_ccy" would mean the QTY (sz) is in USDT */
+⋮----
+/**
+   * Maximum acceptable slippage for spot and spot margin market-side orders, where tgtCcy is the received currency (base_ccy for buy, quote_ccy for sell).
+   * Range: 0 to 0.05 (0% to 5%, inclusive). Up to 2 decimal places, e.g. 0.01 (1%) and 0.0123 (1.23%). Defaults to 0.00% if not specified.
+   * Only applicable to SPOT and SPOT margin market orders. Cannot be amended on an existing order.
+   */
+⋮----
+/**
+   * RPI taker access for limit/market/fok/ioc. Default false.
+   * Alias `isElpTakerAccess` accepted until 2026-10-31.
+   */
+⋮----
+/** @deprecated Use `rpiTakerAccess`. Alias until 2026-10-31. */
+⋮----
+/** RPI maker spacing: auto-round price when true. Only for ordType rpi. */
+⋮----
+/** EVENTS: `"1"` for non-`post_only` orders when required (error 54086 if missing). Ignored since 2026-07-24. */
+⋮----
+/** EVENTS: `yes` or `no`. */
+⋮----
+export interface WSAPIAmendOrderRequestV5 {
+  /**
+   * If set, ignored  for `amend-order` / `batch-amend-orders` — use `ordId`/`clOrdId` to identify the order.
+   * Map codes via Get instruments as needed.
+   */
+  instId?: string;
+  /** Use Get instruments to map. */
+  instIdCode?: number;
+  cxlOnFail?: boolean;
+  ordId?: string;
+  clOrdId?: string;
+  reqId?: string;
+  newSz?: string;
+  newPx?: string;
+  newPxUsd?: string;
+  newPxVol?: string;
+  /** Ignored since 2026-07-24 (event-contract speed bump removed). */
+  speedBump?: string;
+  /** RPI taker access. Not inherited on amend - omit = false. */
+  rpiTakerAccess?: boolean;
+  /** @deprecated Use `rpiTakerAccess`. Alias until 2026-10-31. */
+  isElpTakerAccess?: boolean;
+  /** RPI maker spacing: auto-round price when true. Only for ordType rpi. */
+  rpiPxRound?: boolean;
+  attachAlgoOrds?: AmendAttachedTrailingStop[];
+}
+⋮----
+/**
+   * If set, ignored  for `amend-order` / `batch-amend-orders` — use `ordId`/`clOrdId` to identify the order.
+   * Map codes via Get instruments as needed.
+   */
+⋮----
+/** Use Get instruments to map. */
+⋮----
+/** Ignored since 2026-07-24 (event-contract speed bump removed). */
+⋮----
+/** RPI taker access. Not inherited on amend - omit = false. */
+⋮----
+/** @deprecated Use `rpiTakerAccess`. Alias until 2026-10-31. */
+⋮----
+/** RPI maker spacing: auto-round price when true. Only for ordType rpi. */
+⋮----
+export interface WSAPIMassCancelOrdersRequestV5 {
+  instType: string;
+  instFamily: string;
+  lockInterval?: string;
+}
+⋮----
+export interface WSAPIPlaceSpreadOrderRequestV5 {
+  sprdId: string;
+  clOrdId?: string;
+  tag?: string;
+  side: OrderSide;
+  ordType: OrderType;
+  sz: numberInString;
+  px?: numberInString;
+}
+⋮----
+export interface WSAPIAmendSpreadOrderRequestV5 {
+  ordId?: string;
+  clOrdId?: string;
+  reqId?: string;
+  newSz?: string;
+  newPx?: string;
+}
+⋮----
+export interface WSAPICancelSpreadOrderRequestV5 {
+  ordId?: string;
+  clOrdId?: string;
+}
+⋮----
+export interface WSAPISpreadMassCancelOrdersRequestV5 {
+  sprdId?: string;
+}
+
+================
+File: src/types/websockets/ws-general.ts
+================
+import type { ClientRequestArgs } from 'http';
+import WebSocket from 'isomorphic-ws';
+⋮----
+import { RestClientOptions } from '../rest/client.js';
+import { APICredentials, APIMarket } from '../shared.js';
+⋮----
+export interface WSClientConfigurableOptions {
+  accounts?: APICredentials[];
+
+  /**
+   * The API group this client should connect to:
+   * - market: 'prod' (default: connects to OKX global) https://www.okx.com/docs-v5/en/#overview-production-trading-services
+   * - market: 'OPENAPI_GLOBAL' // OKX Global REST at https://openapi.okx.com (WS same as GLOBAL)
+   * - market: 'EEA' // also known as "my.okx.com" https://my.okx.com/docs-v5/en/#overview-production-trading-services
+   * - market: 'US' // also known as "app.okx.com" https://app.okx.com/docs-v5/en/#overview-production-trading-services
+   */
+  market?: APIMarket;
+
+  /**
+   * Set to `true` to use OKX's demo trading functionality
+   */
+  demoTrading?: boolean;
+
+  // Disable ping/pong ws heartbeat mechanism (not recommended).
+  // Not supported for OKX
+  disableHeartbeat?: boolean;
+
+  /** How often to check if the connection is alive */
+  pingInterval?: number;
+
+  /** How long to wait for a pong (heartbeat reply) before assuming the connection is dead */
+  pongTimeout?: number;
+
+  /** Delay in milliseconds before respawning the connection */
+  reconnectTimeout?: number;
+
+  requestOptions?: RestClientOptions;
+
+  wsOptions?: {
+    protocols?: string[];
+    agent?: any;
+  } & (
+    | Omit<Partial<WebSocket.ClientOptions>, 'agent'>
+    | Omit<Partial<ClientRequestArgs>, 'agent'>
+  );
+  wsUrl?: string;
+
+  /**
+   * Allows you to provide a custom "signMessage" function, e.g. to use node's much faster createHmac method
+   *
+   * Look in the examples folder for a demonstration on using node's createHmac instead.
+   */
+  customSignMessageFn?: (message: string, secret: string) => Promise<string>;
+}
+⋮----
+/**
+   * The API group this client should connect to:
+   * - market: 'prod' (default: connects to OKX global) https://www.okx.com/docs-v5/en/#overview-production-trading-services
+   * - market: 'OPENAPI_GLOBAL' // OKX Global REST at https://openapi.okx.com (WS same as GLOBAL)
+   * - market: 'EEA' // also known as "my.okx.com" https://my.okx.com/docs-v5/en/#overview-production-trading-services
+   * - market: 'US' // also known as "app.okx.com" https://app.okx.com/docs-v5/en/#overview-production-trading-services
+   */
+⋮----
+/**
+   * Set to `true` to use OKX's demo trading functionality
+   */
+⋮----
+// Disable ping/pong ws heartbeat mechanism (not recommended).
+// Not supported for OKX
+⋮----
+/** How often to check if the connection is alive */
+⋮----
+/** How long to wait for a pong (heartbeat reply) before assuming the connection is dead */
+⋮----
+/** Delay in milliseconds before respawning the connection */
+⋮----
+/**
+   * Allows you to provide a custom "signMessage" function, e.g. to use node's much faster createHmac method
+   *
+   * Look in the examples folder for a demonstration on using node's createHmac instead.
+   */
+⋮----
+export interface WebsocketClientOptions extends WSClientConfigurableOptions {
+  market: APIMarket;
+  pongTimeout: number;
+  pingInterval: number;
+  reconnectTimeout: number;
+  authPrivateConnectionsOnConnect: boolean;
+  authPrivateRequests: boolean;
+
+  /**
+   * Whether to use native WebSocket ping/pong frames for heartbeats
+   */
+  useNativeHeartbeats: boolean;
+}
+⋮----
+/**
+   * Whether to use native WebSocket ping/pong frames for heartbeats
+   */
+⋮----
+export type WsEventInternalSrc = 'event' | 'function';
+
+================
+File: src/websocket-api-client.ts
+================
+import { OrderIdRequest } from './types/rest/request/trade.js';
+import { OrderResult } from './types/rest/response/private-trade.js';
+import { WSAPIResponse } from './types/websockets/ws-api.js';
+import {
+  WSAPIAmendOrderRequestV5,
+  WSAPIAmendSpreadOrderRequestV5,
+  WSAPICancelSpreadOrderRequestV5,
+  WSAPIMassCancelOrdersRequestV5,
+  WSAPIPlaceOrderRequestV5,
+  WSAPIPlaceSpreadOrderRequestV5,
+  WSAPISpreadMassCancelOrdersRequestV5,
+} from './types/websockets/ws-api-request.js';
+import {
+  WSAPICancelOrderResultV5,
+  WSAPISpreadAmendOrderResultV5,
+  WSAPISpreadCancelOrderResultV5,
+  WSAPISpreadPlaceOrderResultV5,
+} from './types/websockets/ws-api-response.js';
+import { WSClientConfigurableOptions } from './types/websockets/ws-general.js';
+import { DefaultLogger } from './util/logger.js';
+import { WebsocketClient } from './websocket-client.js';
+⋮----
+/**
+ * Configurable options specific to only the REST-like WebsocketAPIClient
+ */
+export interface WSAPIClientConfigurableOptions {
+  /**
+   * Default: true
+   *
+   * Attach default event listeners, which will console log any high level
+   * events (opened/reconnecting/reconnected/etc).
+   *
+   * If you disable this, you should set your own event listeners
+   * on the embedded WS Client `wsApiClient.getWSClient().on(....)`.
+   */
+  attachEventListeners: boolean;
+}
+⋮----
+/**
+   * Default: true
+   *
+   * Attach default event listeners, which will console log any high level
+   * events (opened/reconnecting/reconnected/etc).
+   *
+   * If you disable this, you should set your own event listeners
+   * on the embedded WS Client `wsApiClient.getWSClient().on(....)`.
+   */
+⋮----
+/**
+ * This is a minimal Websocket API wrapper around the WebsocketClient. It allows you to use the WebSocket API in a promise-driven way, send a request and await the response.
+ *
+ * Note: You can also directly use the sendWSAPIRequest() method to make WS API calls, but some
+ * may find the below methods slightly more intuitive.
+ *
+ * Refer to the WS API promises example for a more detailed example on using sendWSAPIRequest() directly:
+ * https://github.com/tiagosiebler/okx-api/blob/master/examples/ws-api-trade-raw.ts
+ */
+export class WebsocketAPIClient
+⋮----
+constructor(
+    options?: WSClientConfigurableOptions &
+      Partial<WSAPIClientConfigurableOptions>,
+    logger?: DefaultLogger,
+  )
+⋮----
+public getWSClient(): WebsocketClient
+⋮----
+public setTimeOffsetMs(newOffset: number): void
+⋮----
+/**
+   *
+   *
+   * OKX WebSocket API Methods
+   *
+   *
+   */
+⋮----
+/**
+   * Submit a new order
+   *
+   * https://www.okx.com/docs-v5/en/#order-book-trading-trade-ws-place-order
+   */
+submitNewOrder(
+    params: WSAPIPlaceOrderRequestV5,
+  ): Promise<WSAPIResponse<[OrderResult], 'order'>>
+⋮----
+/**
+   * Submit multiple orders in a batch
+   *
+   * https://www.okx.com/docs-v5/en/#order-book-trading-trade-ws-place-multiple-orders
+   */
+submitMultipleOrders(
+    params: WSAPIPlaceOrderRequestV5[],
+  ): Promise<WSAPIResponse<OrderResult[], 'batch-orders'>>
+⋮----
+/**
+   * Cancel a single order
+   *
+   * https://www.okx.com/docs-v5/en/#order-book-trading-trade-ws-cancel-order
+   */
+cancelOrder(
+    params: OrderIdRequest,
+  ): Promise<WSAPIResponse<[WSAPICancelOrderResultV5], 'cancel-order'>>
+⋮----
+/**
+   * Cancel multiple orders
+   *
+   * https://www.okx.com/docs-v5/en/#order-book-trading-trade-ws-cancel-multiple-orders
+   */
+cancelMultipleOrders(
+    params: OrderIdRequest[],
+  ): Promise<WSAPIResponse<WSAPICancelOrderResultV5[], 'batch-cancel-orders'>>
+⋮----
+/**
+   * Amend a single order
+   *
+   * https://www.okx.com/docs-v5/en/#order-book-trading-trade-ws-amend-order
+   */
+amendOrder(
+    params: WSAPIAmendOrderRequestV5,
+  ): Promise<WSAPIResponse<[OrderResult], 'amend-order'>>
+⋮----
+/**
+   * Amend multiple orders
+   *
+   * https://www.okx.com/docs-v5/en/#order-book-trading-trade-ws-amend-multiple-orders
+   */
+amendMultipleOrders(
+    params: WSAPIAmendOrderRequestV5[],
+  ): Promise<WSAPIResponse<[OrderResult], 'batch-amend-orders'>>
+⋮----
+/**
+   * Mass cancel orders
+   *
+   * https://www.okx.com/docs-v5/en/#order-book-trading-trade-ws-mass-cancel-order
+   */
+massCancelOrders(
+    params: WSAPIMassCancelOrdersRequestV5,
+  ): Promise<WSAPIResponse<[{ result: boolean }], 'mass-cancel'>>
+⋮----
+/**
+   * Submit a new spread order
+   *
+   * https://www.okx.com/docs-v5/en/#spread-trading-websocket-trade-api-ws-place-order
+   */
+submitSpreadOrder(
+    params: WSAPIPlaceSpreadOrderRequestV5,
+  ): Promise<WSAPIResponse<[WSAPISpreadPlaceOrderResultV5], 'sprd-order'>>
+⋮----
+/**
+   * Amend a spread order
+   *
+   * https://www.okx.com/docs-v5/en/#spread-trading-websocket-trade-api-ws-amend-order
+   */
+amendSpreadOrder(
+    params: WSAPIAmendSpreadOrderRequestV5,
+  ): Promise<
+    WSAPIResponse<[WSAPISpreadAmendOrderResultV5], 'sprd-amend-order'>
+  >
+⋮----
+/**
+   * Cancel a spread order
+   *
+   * https://www.okx.com/docs-v5/en/#spread-trading-websocket-trade-api-ws-cancel-order
+   */
+cancelSpreadOrder(
+    params: WSAPICancelSpreadOrderRequestV5,
+  ): Promise<
+    WSAPIResponse<[WSAPISpreadCancelOrderResultV5], 'sprd-cancel-order'>
+  >
+⋮----
+/**
+   * Mass cancel spread orders
+   *
+   * https://www.okx.com/docs-v5/en/#spread-trading-websocket-trade-api-ws-cancel-all-orders
+   */
+massCancelSpreadOrders(
+    params: WSAPISpreadMassCancelOrdersRequestV5,
+  ): Promise<WSAPIResponse<[{ result: boolean }], 'sprd-mass-cancel'>>
+⋮----
+/**
+   *
+   *
+   *
+   *
+   *
+   *
+   *
+   * Private methods for handling some of the convenience/automation provided by the WS API Client
+   *
+   *
+   *
+   *
+   *
+   *
+   *
+   */
+⋮----
+public connectWSAPI(): Promise<unknown[]>
+⋮----
+private setupDefaultEventListeners()
+⋮----
+/**
+       * General event handlers for monitoring the WebsocketClient
+       */
+⋮----
+// Blind JSON.stringify can fail on circular references
+⋮----
+// JSON.stringify({ ...data, target: 'WebSocket' }),
 
 ================
 File: webpack/webpack.config.cjs
@@ -6422,671 +7431,6 @@ client.getTicker({ instId: 'BTC-USDT' }).then(console.log);
 - [Siebly Runtime Workflows reference](https://siebly.io/reference/runtime-workflows)
 
 ================
-File: src/types/rest/request/affiliate.ts
-================
-export type AffiliatePeriodType =
-  | 'last_7d'
-  | 'last_30d'
-  | 'this_month'
-  | 'last_month'
-  | 'total'
-  | 'today'
-  | 'this_week'
-  | 'custom';
-⋮----
-export type AffiliateCommissionCategory = 'SPOT' | 'DERIVATIVE' | 'BSC';
-⋮----
-export type AffiliateKycStatus = 'unverified' | 'verified';
-⋮----
-export type AffiliateLinkType = 'standard' | 'co_inviter';
-⋮----
-export type AffiliateLinkStatus = 'normal' | 'abnormal';
-⋮----
-export type AffiliateInviteeListOrderBy =
-  | 'cTime'
-  | 'depAmt'
-  | 'vol'
-  | 'fee'
-  | 'rebate';
-⋮----
-export type AffiliateSubAffiliateListOrderBy =
-  | 'cTime'
-  | 'depAmt'
-  | 'vol'
-  | 'fee'
-  | 'rebate';
-⋮----
-export type AffiliateOrderDir = 'asc' | 'desc';
-⋮----
-export interface GetAffiliatePerformanceSummaryRequest {
-  periodType?: AffiliatePeriodType;
-  /** Required when periodType=custom, together with end. Inclusive. */
-  begin?: string;
-  /** Required when periodType=custom, together with begin. Inclusive. */
-  end?: string;
-}
-⋮----
-/** Required when periodType=custom, together with end. Inclusive. */
-⋮----
-/** Required when periodType=custom, together with begin. Inclusive. */
-⋮----
-export interface GetInviteeDetailRequest {
-  uid: string;
-  /**
-   * Stats window for `volPeriod`: last_7d, last_30d, this_month, last_month, total, today, this_week.
-   * When omitted, volPeriod is not returned.
-   */
-  periodType?: Exclude<AffiliatePeriodType, 'custom'>;
-}
-⋮----
-/**
-   * Stats window for `volPeriod`: last_7d, last_30d, this_month, last_month, total, today, this_week.
-   * When omitted, volPeriod is not returned.
-   */
-⋮----
-export interface GetAffiliateInviteeListRequest {
-  page?: string;
-  limit?: string;
-  periodType?: AffiliatePeriodType;
-  /** Required when periodType=custom, together with end. Inclusive. */
-  begin?: string;
-  /** Required when periodType=custom, together with begin. Inclusive. */
-  end?: string;
-  keyword?: string;
-  commissionCategory?: AffiliateCommissionCategory;
-  orderBy?: AffiliateInviteeListOrderBy;
-  orderDir?: AffiliateOrderDir;
-  kycStatus?: AffiliateKycStatus;
-  subAffiliateUid?: string;
-  /** External user UIDs for exact match. Single or up to 100 comma-separated. */
-  uid?: string;
-  /** Filter lower bound on joinTime (Unix ms). Required with joinTimeEnd; max 90d span, not older than 180d. */
-  joinTimeBegin?: string;
-  /** Filter upper bound on joinTime (Unix ms). Required with joinTimeBegin. */
-  joinTimeEnd?: string;
-}
-⋮----
-/** Required when periodType=custom, together with end. Inclusive. */
-⋮----
-/** Required when periodType=custom, together with begin. Inclusive. */
-⋮----
-/** External user UIDs for exact match. Single or up to 100 comma-separated. */
-⋮----
-/** Filter lower bound on joinTime (Unix ms). Required with joinTimeEnd; max 90d span, not older than 180d. */
-⋮----
-/** Filter upper bound on joinTime (Unix ms). Required with joinTimeBegin. */
-⋮----
-export interface GetAffiliateLinkListRequest {
-  page?: string;
-  limit?: string;
-  linkType?: AffiliateLinkType;
-  linkStatus?: AffiliateLinkStatus;
-}
-⋮----
-export interface GetAffiliateCoInviterLinkListRequest {
-  page?: string;
-  limit?: string;
-  linkStatus?: AffiliateLinkStatus;
-}
-⋮----
-export interface GetAffiliateSubAffiliateListRequest {
-  page?: string;
-  limit?: string;
-  keyword?: string;
-  commissionCategory?: AffiliateCommissionCategory;
-  orderBy?: AffiliateSubAffiliateListOrderBy;
-  orderDir?: AffiliateOrderDir;
-}
-
-================
-File: src/types/rest/request/funding.ts
-================
-export interface FundsTransferRequest {
-  ccy: string;
-  amt: string;
-  from: '6' | '18';
-  to: '6' | '18';
-  subAcct?: string;
-  type?: '0' | '1' | '2' | '3' | '4';
-  loanTrans?: boolean;
-  clientId?: string;
-  omitPosRisk?: string;
-}
-⋮----
-export interface WithdrawRequest {
-  ccy: string;
-  amt: string;
-  dest: '3' | '4';
-  toAddr: string;
-  /**
-   * Address type:
-   * - 1: wallet address, email, phone, or login account name
-   * - 2: UID (only for whitelisted users; applicable only when dest=3)
-   */
-  toAddrType?: '1' | '2';
-  chain?: string;
-  areaCode?: string;
-  clientId?: string;
-  // Recipient information for specific entity users doing on-chain/lightning withdrawal
-  rcvrInfo?: {
-    // Required: 'exchange' for exchange wallet, 'private' for private wallet
-    walletType: 'exchange' | 'private';
-    // Exchange ID (required if walletType = 'exchange'). Use '0' if exchange not in list
-    exchId?: string;
-    // Receiver's first name (required if walletType = 'exchange')
-    rcvrFirstName?: string;
-    // Receiver's last name (required if walletType = 'exchange')
-    rcvrLastName?: string;
-    // Recipient's country - English name or ISO 3166-1 two-letter code
-    rcvrCountry?: string;
-    // State/Province of the recipient
-    rcvrCountrySubDivision?: string;
-    // Town/city where the recipient is located
-    rcvrTownName?: string;
-    // Recipient's street address
-    rcvrStreetName?: string;
-  };
-}
-⋮----
-/**
-   * Address type:
-   * - 1: wallet address, email, phone, or login account name
-   * - 2: UID (only for whitelisted users; applicable only when dest=3)
-   */
-⋮----
-// Recipient information for specific entity users doing on-chain/lightning withdrawal
-⋮----
-// Required: 'exchange' for exchange wallet, 'private' for private wallet
-⋮----
-// Exchange ID (required if walletType = 'exchange'). Use '0' if exchange not in list
-⋮----
-// Receiver's first name (required if walletType = 'exchange')
-⋮----
-// Receiver's last name (required if walletType = 'exchange')
-⋮----
-// Recipient's country - English name or ISO 3166-1 two-letter code
-⋮----
-// State/Province of the recipient
-⋮----
-// Town/city where the recipient is located
-⋮----
-// Recipient's street address
-⋮----
-/**
- * @see GET /api/v5/public/funding-rate
- * `instId` may be a specific instrument, or the literal `ANY` for all perpetuals and X-Perp (FUTURES) contracts.
- */
-export interface GetFundingRateRequest {
-  instId: string;
-}
-⋮----
-export interface FundingRateRequest {
-  /** Perpetual or X-Perp FUTURES instrument id (not `ANY` on this route). */
-  instId: string;
-  before?: string;
-  after?: string;
-  limit?: string;
-}
-⋮----
-/** Perpetual or X-Perp FUTURES instrument id (not `ANY` on this route). */
-⋮----
-export interface GetDepositWithdrawStatusRequest {
-  wdId?: string;
-  txId?: string;
-  ccy?: string;
-  to?: string;
-  chain?: string;
-}
-⋮----
-export interface GetDepositHistoryRequest {
-  ccy?: string; // Currency, e.g. BTC
-  depId?: string; // Deposit ID
-  fromWdId?: string; // Internal transfer initiator's withdrawal ID
-  txId?: string; // Hash record of the deposit
-  type?: '3' | '4'; // Deposit Type: 3=internal transfer, 4=deposit from chain
-  state?: '0' | '1' | '2' | '8' | '11' | '12' | '13' | '14' | '17'; // Status of deposit
-  after?: string; // Pagination of data to return records earlier than the requested ts (Unix timestamp in milliseconds)
-  before?: string; // Pagination of data to return records newer than the requested ts (Unix timestamp in milliseconds)
-  limit?: string; // Number of results per request. Max is 100; default is 100
-}
-⋮----
-ccy?: string; // Currency, e.g. BTC
-depId?: string; // Deposit ID
-fromWdId?: string; // Internal transfer initiator's withdrawal ID
-txId?: string; // Hash record of the deposit
-type?: '3' | '4'; // Deposit Type: 3=internal transfer, 4=deposit from chain
-state?: '0' | '1' | '2' | '8' | '11' | '12' | '13' | '14' | '17'; // Status of deposit
-after?: string; // Pagination of data to return records earlier than the requested ts (Unix timestamp in milliseconds)
-before?: string; // Pagination of data to return records newer than the requested ts (Unix timestamp in milliseconds)
-limit?: string; // Number of results per request. Max is 100; default is 100
-⋮----
-export interface UnlockTravelRuleDepositRequest {
-  depId: string;
-  // Required originator information depends on the user's entity.
-  questionnaire: {
-    personType: '1' | '2'; // 1: self, 2: third party
-    walletType: 'exchange' | 'private';
-    exchId?: string; // Required for exchange wallets; use '0' if not listed
-    exchName?: string; // Required when exchId = '0'
-    origFirstName?: string; // Required for a natural person without origCompanyName
-    origLastName?: string; // Required for a natural person without origCompanyName
-    origCompanyName?: string; // Required for a legal entity without origFirstName and origLastName
-    origCountry?: string; // Country of residence or registration, ISO 3166-1 alpha-2
-    origGeoAddress?: string; // Full address on one line
-    origDob?: string; // Date of birth or incorporation / registration, YYYY-MM-DD
-    origPob?: string; // Place of birth or country of registration, ISO 3166-1 alpha-2
-    origNationality?: string; // Required for a natural person, ISO 3166-1 alpha-2
-    brazilClassificationCode?: string; // Transfer purpose: Annex I below USD 50,000, Annex II otherwise; currently optional for OKX Brazil
-  };
-}
-⋮----
-// Required originator information depends on the user's entity.
-⋮----
-personType: '1' | '2'; // 1: self, 2: third party
-⋮----
-exchId?: string; // Required for exchange wallets; use '0' if not listed
-exchName?: string; // Required when exchId = '0'
-origFirstName?: string; // Required for a natural person without origCompanyName
-origLastName?: string; // Required for a natural person without origCompanyName
-origCompanyName?: string; // Required for a legal entity without origFirstName and origLastName
-origCountry?: string; // Country of residence or registration, ISO 3166-1 alpha-2
-origGeoAddress?: string; // Full address on one line
-origDob?: string; // Date of birth or incorporation / registration, YYYY-MM-DD
-origPob?: string; // Place of birth or country of registration, ISO 3166-1 alpha-2
-origNationality?: string; // Required for a natural person, ISO 3166-1 alpha-2
-brazilClassificationCode?: string; // Transfer purpose: Annex I below USD 50,000, Annex II otherwise; currently optional for OKX Brazil
-
-================
-File: src/types/rest/response/private-affiliate.ts
-================
-import type { AffiliateCommissionCategory } from '../request/affiliate.js';
-⋮----
-export interface AffiliatePerformanceSummaryDetail {
-  commissionCategory: AffiliateCommissionCategory;
-  firstTraderCnt: string;
-  traderCnt: string;
-  vol: string;
-  commission: string;
-}
-⋮----
-export interface AffiliatePerformanceSummary {
-  uTime: string;
-  inviteeCnt: string;
-  depAmt: string;
-  details: AffiliatePerformanceSummaryDetail[];
-}
-⋮----
-export interface InviteeDetail {
-  inviteeLevel: string;
-  joinTime: string;
-  inviteeRebateRate: string;
-  totalCommission: string;
-  firstTradeTime: string;
-  level: string;
-  depAmt: string;
-  wdAmt: string;
-  volMonth: string;
-  totalVol: string;
-  accFee: string;
-  kycTime: string;
-  region: string;
-  affiliateCode: string;
-  /** Trading volume in selected periodType window (USDT). Only when periodType supplied. */
-  volPeriod?: string;
-}
-⋮----
-/** Trading volume in selected periodType window (USDT). Only when periodType supplied. */
-⋮----
-export type AffiliateInviteeListKycStatus = 'unverified' | 'verified';
-⋮----
-export interface AffiliateInviteeListItem {
-  uid: string;
-  country: string;
-  joinTime: string;
-  firstTradeTime: string;
-  channelName: string;
-  rebateRate: string;
-  feeTierRank: string;
-  kycStatus: AffiliateInviteeListKycStatus;
-  kycTime: string;
-  depAmt: string;
-  totalVol: string;
-  totalFee: string;
-  totalCommission: string;
-  isCompliant: boolean;
-}
-⋮----
-export type AffiliateLinkListLinkType = 'standard' | 'co_inviter';
-⋮----
-export type AffiliateLinkListLinkStatus = 'normal' | 'abnormal';
-⋮----
-export interface AffiliateLinkListItem {
-  channelId: string;
-  channelName: string;
-  joinLink: string;
-  linkType: AffiliateLinkListLinkType;
-  inviterCommissionRate: string;
-  coInviterCommissionRate: string;
-  inviteeDiscountRate: string;
-  inviteeCnt: string;
-  traderCnt: string;
-  totalCommission: string;
-  commission24h: string;
-  cTime: string;
-  isDefault: boolean;
-  linkStatus: AffiliateLinkListLinkStatus;
-}
-⋮----
-export type AffiliateChannelAssessmentStatus =
-  | 'valid'
-  | 'not_reach_trade'
-  | 'not_reach_invite'
-  | 'not_reach_both';
-⋮----
-export type AffiliateInviterChannelStatus =
-  | 'valid'
-  | 'identity_invalid'
-  | 'level_downgraded';
-⋮----
-export type AffiliateCoInviterChannelStatus =
-  | 'valid'
-  | 'identity_invalid'
-  | 'not_reach_assessment'
-  | 'identity_invalid_and_not_reach_assessment';
-⋮----
-export interface AffiliateCoInviterLinkListItem {
-  channelId: string;
-  channelName: string;
-  joinLink: string;
-  inviterCommissionRate: string;
-  coInviterCommissionRate: string;
-  inviteeDiscountRate: string;
-  parUserName: string;
-  coUserName: string;
-  isCompliant: boolean;
-  note?: string;
-  isDefault: boolean;
-  totalCommission: string;
-  commission24h: string;
-  inviteeCnt: string;
-  traderCnt: string;
-  clickCnt: string;
-  totalFee: string;
-  cTime: string;
-  channelAssessmentStatus: AffiliateChannelAssessmentStatus;
-  inviterChannelStatus: AffiliateInviterChannelStatus;
-  coInviterChannelStatus: AffiliateCoInviterChannelStatus;
-  linkStatus: AffiliateLinkListLinkStatus;
-}
-⋮----
-export interface AffiliateSubAffiliateListItem {
-  subAffiliateUid: string;
-  country: string;
-  joinTime: string;
-  subAffiliateLevel: string;
-  commissionRate: string;
-  isCompliant: boolean;
-  inviteeCnt: string;
-  traderCnt: string;
-  depAmt: string;
-  totalVol: string;
-  totalFee: string;
-  totalCommission: string;
-}
-
-================
-File: src/types/websockets/ws-api-response.ts
-================
-import { numberInString } from '../rest/shared.js';
-⋮----
-export interface WSAPICancelOrderResultV5 {
-  clOrdId: string;
-  ordId: string;
-  ts: numberInString;
-  sCode: string;
-  subCode?: string;
-  sMsg: string;
-}
-⋮----
-export interface WSAPISpreadPlaceOrderResultV5 {
-  clOrdId: string;
-  ordId: string;
-  tag: string;
-  sCode: numberInString;
-  subCode?: string;
-  sMsg: string;
-}
-⋮----
-export interface WSAPISpreadAmendOrderResultV5 {
-  clOrdId: string;
-  ordId: string;
-  reqId: string;
-  sCode: string;
-  subCode?: string;
-  sMsg: string;
-}
-⋮----
-export interface WSAPISpreadCancelOrderResultV5 {
-  clOrdId: string;
-  ordId: string;
-  sCode: string;
-  subCode?: string;
-  sMsg: string;
-}
-⋮----
-/**
- * @see Ws public channel: estimated-price
- */
-export type WsEstimatedPriceSettleType = 'settlement' | 'delivery' | 'exercise';
-⋮----
-export interface WsEstimatedPriceData {
-  instId: string;
-  instType: string;
-  settlePx: string;
-  settleType: WsEstimatedPriceSettleType;
-  ts: string;
-}
-
-================
-File: src/types/websockets/ws-events.ts
-================
-import { WsChannel } from './ws-request.js';
-⋮----
-export interface MessageEventLike {
-  target: WebSocket;
-  type: 'message';
-  data: string;
-}
-⋮----
-export function isMessageEvent(msg: unknown): msg is MessageEventLike
-⋮----
-export interface WsEvent {
-  event:
-    | 'error'
-    | 'login'
-    | 'subscribe'
-    | 'unsubscribe'
-    | 'channel-conn-count'
-    | 'notice';
-  code?: string;
-  msg?: string;
-  connId?: string;
-  arg?: any;
-  data?: any;
-}
-⋮----
-export interface WsDataEvent<T = any> {
-  arg: {
-    channel: WsChannel;
-    uid?: string;
-    instId?: string;
-    instFamily?: string;
-    instType?: string;
-  };
-  data: T;
-}
-⋮----
-export interface WsLoginEvent extends WsEvent {
-  event: 'login';
-}
-⋮----
-export interface WsChannelConnInfoEvent extends WsEvent {
-  event: 'channel-conn-count';
-  channel: string;
-  connId: string;
-  connCount: string;
-}
-⋮----
-export type WsResponse = WsEvent;
-
-================
-File: src/types/websockets/ws-general.ts
-================
-import type { ClientRequestArgs } from 'http';
-import WebSocket from 'isomorphic-ws';
-⋮----
-import { RestClientOptions } from '../rest/client.js';
-import { APICredentials, APIMarket } from '../shared.js';
-⋮----
-export interface WSClientConfigurableOptions {
-  accounts?: APICredentials[];
-
-  /**
-   * The API group this client should connect to:
-   * - market: 'prod' (default: connects to OKX global) https://www.okx.com/docs-v5/en/#overview-production-trading-services
-   * - market: 'OPENAPI_GLOBAL' // OKX Global REST at https://openapi.okx.com (WS same as GLOBAL)
-   * - market: 'EEA' // also known as "my.okx.com" https://my.okx.com/docs-v5/en/#overview-production-trading-services
-   * - market: 'US' // also known as "app.okx.com" https://app.okx.com/docs-v5/en/#overview-production-trading-services
-   */
-  market?: APIMarket;
-
-  /**
-   * Set to `true` to use OKX's demo trading functionality
-   */
-  demoTrading?: boolean;
-
-  // Disable ping/pong ws heartbeat mechanism (not recommended).
-  // Not supported for OKX
-  disableHeartbeat?: boolean;
-
-  /** How often to check if the connection is alive */
-  pingInterval?: number;
-
-  /** How long to wait for a pong (heartbeat reply) before assuming the connection is dead */
-  pongTimeout?: number;
-
-  /** Delay in milliseconds before respawning the connection */
-  reconnectTimeout?: number;
-
-  requestOptions?: RestClientOptions;
-
-  wsOptions?: {
-    protocols?: string[];
-    agent?: any;
-  } & (
-    | Omit<Partial<WebSocket.ClientOptions>, 'agent'>
-    | Omit<Partial<ClientRequestArgs>, 'agent'>
-  );
-  wsUrl?: string;
-
-  /**
-   * Allows you to provide a custom "signMessage" function, e.g. to use node's much faster createHmac method
-   *
-   * Look in the examples folder for a demonstration on using node's createHmac instead.
-   */
-  customSignMessageFn?: (message: string, secret: string) => Promise<string>;
-}
-⋮----
-/**
-   * The API group this client should connect to:
-   * - market: 'prod' (default: connects to OKX global) https://www.okx.com/docs-v5/en/#overview-production-trading-services
-   * - market: 'OPENAPI_GLOBAL' // OKX Global REST at https://openapi.okx.com (WS same as GLOBAL)
-   * - market: 'EEA' // also known as "my.okx.com" https://my.okx.com/docs-v5/en/#overview-production-trading-services
-   * - market: 'US' // also known as "app.okx.com" https://app.okx.com/docs-v5/en/#overview-production-trading-services
-   */
-⋮----
-/**
-   * Set to `true` to use OKX's demo trading functionality
-   */
-⋮----
-// Disable ping/pong ws heartbeat mechanism (not recommended).
-// Not supported for OKX
-⋮----
-/** How often to check if the connection is alive */
-⋮----
-/** How long to wait for a pong (heartbeat reply) before assuming the connection is dead */
-⋮----
-/** Delay in milliseconds before respawning the connection */
-⋮----
-/**
-   * Allows you to provide a custom "signMessage" function, e.g. to use node's much faster createHmac method
-   *
-   * Look in the examples folder for a demonstration on using node's createHmac instead.
-   */
-⋮----
-export interface WebsocketClientOptions extends WSClientConfigurableOptions {
-  market: APIMarket;
-  pongTimeout: number;
-  pingInterval: number;
-  reconnectTimeout: number;
-  authPrivateConnectionsOnConnect: boolean;
-  authPrivateRequests: boolean;
-
-  /**
-   * Whether to use native WebSocket ping/pong frames for heartbeats
-   */
-  useNativeHeartbeats: boolean;
-}
-⋮----
-/**
-   * Whether to use native WebSocket ping/pong frames for heartbeats
-   */
-⋮----
-export type WsEventInternalSrc = 'event' | 'function';
-
-================
-File: src/types/shared.ts
-================
-export interface APICredentials {
-  apiKey: string;
-  apiSecret: string;
-  apiPass: string;
-}
-⋮----
-/**
- * The API Market represents the OKX Domain that you have signed up for. At this time, there are 4 supported domain groups:
- *
- * - GLOBAL, otherwise known as "www.okx.com".
- * - OPENAPI_GLOBAL, OKX Global REST at openapi.okx.com (same WS as GLOBAL).
- * - EEA, otherwise known as "my.okx.com".
- * - US, otherwise known as "app.okx.com".
- */
-export type APIMarket =
-  | 'prod' // same as GLOBAL. Kept for some backwards compatibility
-  // also known as "www.okx.com" or OKX Global: https://www.okx.com/docs-v5/en/#overview-production-trading-services
-  | 'GLOBAL'
-  // OKX Global REST at https://openapi.okx.com. WebSocket URLs unchanged (same as GLOBAL).
-  | 'OPENAPI_GLOBAL'
-  // also known as "my.okx.com" https://my.okx.com/docs-v5/en/#overview-production-trading-services
-  | 'EEA'
-  // also known as "app.okx.com" https://app.okx.com/docs-v5/en/#overview-production-trading-services
-  | 'US';
-⋮----
-| 'prod' // same as GLOBAL. Kept for some backwards compatibility
-// also known as "www.okx.com" or OKX Global: https://www.okx.com/docs-v5/en/#overview-production-trading-services
-⋮----
-// OKX Global REST at https://openapi.okx.com. WebSocket URLs unchanged (same as GLOBAL).
-⋮----
-// also known as "my.okx.com" https://my.okx.com/docs-v5/en/#overview-production-trading-services
-⋮----
-// also known as "app.okx.com" https://app.okx.com/docs-v5/en/#overview-production-trading-services
-
-================
-File: .nvmrc
-================
-v24.22.3
-
-================
 File: src/types/rest/request/account.ts
 ================
 import {
@@ -7240,6 +7584,20 @@ export interface GetBorrowRepayHistoryRequest {
   limit?: string;
 }
 ⋮----
+/** `0` for auto lending or staking, `1` for USDG earn. */
+export type AutoEarnType = '0' | '1';
+⋮----
+export interface GetAutoEarnInfoRequest {
+  /** Omit to query all supported currencies. */
+  ccy?: string;
+  /** Defaults to `0`. */
+  earnType?: AutoEarnType;
+}
+⋮----
+/** Omit to query all supported currencies. */
+⋮----
+/** Defaults to `0`. */
+⋮----
 export interface PositionBuilderRequest {
   inclRealPosAndEq?: boolean;
   spotOffsetType?: '1' | '2' | '3';
@@ -7340,6 +7698,316 @@ export interface ActivateFeatureRequest {
 /** `1`: USDC order book trading. Call only when place order returns error 54109. */
 
 ================
+File: src/types/rest/request/affiliate.ts
+================
+export type AffiliatePeriodType =
+  | 'last_7d'
+  | 'last_30d'
+  | 'this_month'
+  | 'last_month'
+  | 'total'
+  | 'today'
+  | 'this_week'
+  | 'custom';
+⋮----
+export type AffiliateCommissionCategory = 'SPOT' | 'DERIVATIVE' | 'BSC';
+⋮----
+export type AffiliateKycStatus = 'unverified' | 'verified';
+⋮----
+export type AffiliateLinkType = 'standard' | 'co_inviter';
+⋮----
+export type AffiliateLinkStatus = 'normal' | 'abnormal';
+⋮----
+export type AffiliateInviteeListOrderBy =
+  | 'cTime'
+  | 'depAmt'
+  | 'vol'
+  | 'fee'
+  | 'rebate';
+⋮----
+export type AffiliateSubAffiliateListOrderBy =
+  | 'cTime'
+  | 'depAmt'
+  | 'vol'
+  | 'fee'
+  | 'rebate';
+⋮----
+export type AffiliateOrderDir = 'asc' | 'desc';
+⋮----
+export interface GetAffiliatePerformanceSummaryRequest {
+  periodType?: AffiliatePeriodType;
+  /** Required when periodType=custom, together with end. Inclusive. */
+  begin?: string;
+  /** Required when periodType=custom, together with begin. Inclusive. */
+  end?: string;
+}
+⋮----
+/** Required when periodType=custom, together with end. Inclusive. */
+⋮----
+/** Required when periodType=custom, together with begin. Inclusive. */
+⋮----
+export interface GetInviteeDetailRequest {
+  uid: string;
+  /**
+   * Stats window for `volPeriod`: last_7d, last_30d, this_month, last_month, total, today, this_week.
+   * When omitted, volPeriod is not returned.
+   */
+  periodType?: Exclude<AffiliatePeriodType, 'custom'>;
+}
+⋮----
+/**
+   * Stats window for `volPeriod`: last_7d, last_30d, this_month, last_month, total, today, this_week.
+   * When omitted, volPeriod is not returned.
+   */
+⋮----
+export interface GetInviteeRelationRequest {
+  /** Public UID to check. */
+  uid: string;
+}
+⋮----
+/** Public UID to check. */
+⋮----
+export interface GetAffiliateInviteeListRequest {
+  page?: string;
+  /** Page size. Default 100, maximum 1000. */
+  limit?: string;
+  periodType?: AffiliatePeriodType;
+  /** Required when periodType=custom, together with end. Inclusive. */
+  begin?: string;
+  /** Required when periodType=custom, together with begin. Inclusive. */
+  end?: string;
+  commissionCategory?: AffiliateCommissionCategory;
+  orderBy?: AffiliateInviteeListOrderBy;
+  orderDir?: AffiliateOrderDir;
+  kycStatus?: AffiliateKycStatus;
+  subAffiliateUid?: string;
+  /** External user UIDs for exact match. Single or up to 100 comma-separated. */
+  uid?: string;
+  /** Filter lower bound on joinTime (Unix ms). Required with joinTimeEnd; max 90d span, not older than 180d. */
+  joinTimeBegin?: string;
+  /** Filter upper bound on joinTime (Unix ms). Required with joinTimeBegin. */
+  joinTimeEnd?: string;
+}
+⋮----
+/** Page size. Default 100, maximum 1000. */
+⋮----
+/** Required when periodType=custom, together with end. Inclusive. */
+⋮----
+/** Required when periodType=custom, together with begin. Inclusive. */
+⋮----
+/** External user UIDs for exact match. Single or up to 100 comma-separated. */
+⋮----
+/** Filter lower bound on joinTime (Unix ms). Required with joinTimeEnd; max 90d span, not older than 180d. */
+⋮----
+/** Filter upper bound on joinTime (Unix ms). Required with joinTimeBegin. */
+⋮----
+export interface GetAffiliateLinkListRequest {
+  page?: string;
+  limit?: string;
+  linkType?: AffiliateLinkType;
+  linkStatus?: AffiliateLinkStatus;
+}
+⋮----
+export interface GetAffiliateCoInviterLinkListRequest {
+  page?: string;
+  limit?: string;
+  linkStatus?: AffiliateLinkStatus;
+}
+⋮----
+export interface GetAffiliateSubAffiliateListRequest {
+  page?: string;
+  limit?: string;
+  keyword?: string;
+  commissionCategory?: AffiliateCommissionCategory;
+  orderBy?: AffiliateSubAffiliateListOrderBy;
+  orderDir?: AffiliateOrderDir;
+}
+
+================
+File: src/types/rest/response/private-affiliate.ts
+================
+import type { AffiliateCommissionCategory } from '../request/affiliate.js';
+⋮----
+export interface AffiliatePerformanceSummaryDetail {
+  commissionCategory: AffiliateCommissionCategory;
+  firstTraderCnt: string;
+  traderCnt: string;
+  vol: string;
+  commission: string;
+}
+⋮----
+export interface AffiliatePerformanceSummary {
+  uTime: string;
+  inviteeCnt: string;
+  depAmt: string;
+  details: AffiliatePerformanceSummaryDetail[];
+}
+⋮----
+export interface InviteeDetail {
+  inviteeLevel: string;
+  joinTime: string;
+  inviteeRebateRate: string;
+  totalCommission: string;
+  firstTradeTime: string;
+  level: string;
+  depAmt: string;
+  wdAmt: string;
+  volMonth: string;
+  totalVol: string;
+  accFee: string;
+  kycTime: string;
+  region: string;
+  affiliateCode: string;
+  /** Trading volume in selected periodType window (USDT). Only when periodType supplied. */
+  volPeriod?: string;
+}
+⋮----
+/** Trading volume in selected periodType window (USDT). Only when periodType supplied. */
+⋮----
+export interface InviteeRelation {
+  isInvitedByMe: boolean;
+}
+⋮----
+export type AffiliateInviteeListKycStatus = 'unverified' | 'verified';
+⋮----
+export interface AffiliateInviteeListItem {
+  uid: string;
+  country: string;
+  joinTime: string;
+  firstTradeTime: string;
+  channelName: string;
+  rebateRate: string;
+  feeTierRank: string;
+  kycStatus: AffiliateInviteeListKycStatus;
+  kycTime: string;
+  depAmt: string;
+  totalVol: string;
+  totalFee: string;
+  totalCommission: string;
+  isCompliant: boolean;
+}
+⋮----
+export type AffiliateLinkListLinkType = 'standard' | 'co_inviter';
+⋮----
+export type AffiliateLinkListLinkStatus = 'normal' | 'abnormal';
+⋮----
+export interface AffiliateLinkListItem {
+  channelId: string;
+  channelName: string;
+  joinLink: string;
+  linkType: AffiliateLinkListLinkType;
+  inviterCommissionRate: string;
+  coInviterCommissionRate: string;
+  inviteeDiscountRate: string;
+  inviteeCnt: string;
+  traderCnt: string;
+  totalCommission: string;
+  commission24h: string;
+  cTime: string;
+  isDefault: boolean;
+  linkStatus: AffiliateLinkListLinkStatus;
+}
+⋮----
+export type AffiliateChannelAssessmentStatus =
+  | 'valid'
+  | 'not_reach_trade'
+  | 'not_reach_invite'
+  | 'not_reach_both';
+⋮----
+export type AffiliateInviterChannelStatus =
+  | 'valid'
+  | 'identity_invalid'
+  | 'level_downgraded';
+⋮----
+export type AffiliateCoInviterChannelStatus =
+  | 'valid'
+  | 'identity_invalid'
+  | 'not_reach_assessment'
+  | 'identity_invalid_and_not_reach_assessment';
+⋮----
+export interface AffiliateCoInviterLinkListItem {
+  channelId: string;
+  channelName: string;
+  joinLink: string;
+  inviterCommissionRate: string;
+  coInviterCommissionRate: string;
+  inviteeDiscountRate: string;
+  parUserName: string;
+  coUserName: string;
+  isCompliant: boolean;
+  note?: string;
+  isDefault: boolean;
+  totalCommission: string;
+  commission24h: string;
+  inviteeCnt: string;
+  traderCnt: string;
+  clickCnt: string;
+  totalFee: string;
+  cTime: string;
+  channelAssessmentStatus: AffiliateChannelAssessmentStatus;
+  inviterChannelStatus: AffiliateInviterChannelStatus;
+  coInviterChannelStatus: AffiliateCoInviterChannelStatus;
+  linkStatus: AffiliateLinkListLinkStatus;
+}
+⋮----
+export interface AffiliateSubAffiliateListItem {
+  subAffiliateUid: string;
+  country: string;
+  joinTime: string;
+  subAffiliateLevel: string;
+  commissionRate: string;
+  isCompliant: boolean;
+  inviteeCnt: string;
+  traderCnt: string;
+  depAmt: string;
+  totalVol: string;
+  totalFee: string;
+  totalCommission: string;
+}
+
+================
+File: src/index.ts
+================
+// Top level REST types
+⋮----
+// REST/request
+⋮----
+// REST/response
+⋮----
+//
+
+================
+File: .nvmrc
+================
+v24.22.3
+
+================
+File: jsr.json
+================
+{
+  "name": "@siebly/okx-api",
+  "version": "3.4.0",
+  "license": "MIT",
+  "exports": "./src/index.ts",
+  "imports": {
+    "axios": "npm:axios@1.21.1",
+    "events": "node:events",
+    "http": "node:http",
+    "https": "node:https",
+    "isomorphic-ws": "npm:isomorphic-ws@5.0.0"
+  },
+  "publish": {
+    "include": [
+      "jsr.json",
+      "README.md",
+      "LICENSE.md",
+      "llms.txt",
+      "src/**/*.ts"
+    ]
+  }
+}
+
+================
 File: src/types/rest/request/glp.ts
 ================
 export type GlpProgram = 'SPOT' | 'PERP' | 'FUT_NTO';
@@ -7438,890 +8106,6 @@ export interface GetGlpCHourlyAssessmentSummaryRequest {
 /** Inclusive start time, Unix timestamp in milliseconds, within the last 72 hours. */
 ⋮----
 /** Inclusive end time, not later than request time. May include the current hour. */
-
-================
-File: src/types/rest/response/private-glp.ts
-================
-export interface GlpMakerTaker {
-  maker: string;
-  taker: string;
-}
-⋮----
-export interface GlpVolumeBuckets {
-  typeA: GlpMakerTaker | null;
-  typeBTotal: GlpMakerTaker | null;
-  tradfiX2: GlpMakerTaker | null;
-  total: GlpMakerTaker;
-}
-⋮----
-export interface GlpShareBuckets {
-  typeA: GlpMakerTaker | null;
-  typeBAdj: GlpMakerTaker | null;
-  total: GlpMakerTaker;
-}
-⋮----
-export interface GlpDailyMetrics {
-  volume: GlpVolumeBuckets;
-  share: GlpShareBuckets;
-}
-⋮----
-export interface GlpMtdMetrics extends GlpDailyMetrics {
-  mtdStatus: string;
-  qualifyingShare: GlpMakerTaker;
-}
-⋮----
-export interface GlpProgramPerformance {
-  program: string;
-  marketMakerBusinessId: string;
-  enrollmentStatus: string;
-  marketMakerLevelId: string;
-  enrolledTierDisplay: string;
-  qualifyingPool: string;
-  qualifyingRows: string[];
-  daily: GlpDailyMetrics;
-  mtd: GlpMtdMetrics;
-}
-⋮----
-export interface GlpTodayPerformance {
-  dataReady: boolean;
-  dataDate: string;
-  account: {
-    masterAccountId: string;
-    combinedAccountIds: string[];
-  };
-  programs: GlpProgramPerformance[];
-}
-⋮----
-export interface GlpHistoricalPerformanceItem {
-  date: string;
-  volume: GlpVolumeBuckets;
-  share: GlpShareBuckets;
-}
-⋮----
-export type GlpV2Program = 'GLP_A' | 'GLP_B';
-⋮----
-export type GlpV2Side = 'MAKER' | 'TAKER';
-⋮----
-export type GlpV2Instrument = 'SPOT' | 'PERP' | 'FUT_NTO';
-⋮----
-/** Estimated or assessed tier outcome. Empty string when unavailable. */
-export type GlpV2TierOutcome =
-  | ''
-  | 'disqualify'
-  | 'downgrade'
-  | 'qualify'
-  | 'upgrade';
-⋮----
-export type GlpV2AssessPeriod = 'PREVIOUS' | 'CURRENT';
-⋮----
-export interface GlpV2TierRequirement {
-  /** GLP tier name. */
-  tier: string;
-  /**
-   * Required market share as a decimal fraction. `"0.007"` = 0.7%.
-   * `null` when unavailable.
-   */
-  share: string | null;
-}
-⋮----
-/** GLP tier name. */
-⋮----
-/**
-   * Required market share as a decimal fraction. `"0.007"` = 0.7%.
-   * `null` when unavailable.
-   */
-⋮----
-export interface GlpV2OverviewPerformance {
-  /** Trading date. Unix timestamp in milliseconds. */
-  date: string;
-  /** Assessment period containing this trading date. */
-  assessPeriod: GlpV2AssessPeriod;
-  /** Week-to-date market share as a decimal fraction. `null` when unavailable. */
-  share: string | null;
-  /** Week-to-date trading volume. `null` when unavailable. */
-  vol: string | null;
-}
-⋮----
-/** Trading date. Unix timestamp in milliseconds. */
-⋮----
-/** Assessment period containing this trading date. */
-⋮----
-/** Week-to-date market share as a decimal fraction. `null` when unavailable. */
-⋮----
-/** Week-to-date trading volume. `null` when unavailable. */
-⋮----
-export interface GlpV2OverviewProgram {
-  /**
-   * Product and trading-side identifier.
-   * `14` SPOT MAKER, `15` FUT_NTO MAKER, `16` PERP MAKER,
-   * `17` SPOT TAKER, `18` FUT_NTO TAKER, `19` PERP TAKER.
-   */
-  bizId: string;
-  /** GLP program name. */
-  program: GlpV2Program;
-  side: GlpV2Side;
-  /** `SPOT` spot, `PERP` perpetuals, `FUT_NTO` expiry futures and Nitro. */
-  instrument: GlpV2Instrument;
-  /** GLP tier currently in effect. Empty string when unavailable. */
-  currentTier: string;
-  /** Estimated GLP tier from the latest assessment. Empty string when unavailable. */
-  estNextTier: string;
-  /** Estimated tier outcome. Empty string when unavailable. */
-  estNextStatus: GlpV2TierOutcome;
-  /**
-   * Earliest date a downgrade can take effect. Unix timestamp in milliseconds.
-   * Empty string when not applicable.
-   */
-  gracePeriodEndTime: string;
-  /** Market-share thresholds for GLP tiers. */
-  requirement: GlpV2TierRequirement[];
-  /** Week-to-date performance by trading date. */
-  performance: GlpV2OverviewPerformance[];
-}
-⋮----
-/**
-   * Product and trading-side identifier.
-   * `14` SPOT MAKER, `15` FUT_NTO MAKER, `16` PERP MAKER,
-   * `17` SPOT TAKER, `18` FUT_NTO TAKER, `19` PERP TAKER.
-   */
-⋮----
-/** GLP program name. */
-⋮----
-/** `SPOT` spot, `PERP` perpetuals, `FUT_NTO` expiry futures and Nitro. */
-⋮----
-/** GLP tier currently in effect. Empty string when unavailable. */
-⋮----
-/** Estimated GLP tier from the latest assessment. Empty string when unavailable. */
-⋮----
-/** Estimated tier outcome. Empty string when unavailable. */
-⋮----
-/**
-   * Earliest date a downgrade can take effect. Unix timestamp in milliseconds.
-   * Empty string when not applicable.
-   */
-⋮----
-/** Market-share thresholds for GLP tiers. */
-⋮----
-/** Week-to-date performance by trading date. */
-⋮----
-export interface GlpV2Overview {
-  /** Active GLP enrollments. Empty array when none available. */
-  programs: GlpV2OverviewProgram[];
-}
-⋮----
-/** Active GLP enrollments. Empty array when none available. */
-⋮----
-export interface GlpV2AssessmentPerformance {
-  /** Trading date. Unix timestamp in milliseconds. */
-  date: string;
-  /** Daily trading volume before weighting. `null` when unavailable. */
-  origVol: string | null;
-  /** Daily market share as a decimal fraction. `null` when unavailable. */
-  origShare: string | null;
-  /** Adjusted daily trading volume. `null` when unavailable. */
-  adjVol: string | null;
-  /** Adjusted daily market share as a decimal fraction. `null` when unavailable. */
-  adjShare: string | null;
-  /** Week-to-date trading volume before weighting. `null` when unavailable. */
-  accOrigVol: string | null;
-  /** Week-to-date market share as a decimal fraction. `null` when unavailable. */
-  accOrigShare: string | null;
-  /** Adjusted week-to-date trading volume. `null` when unavailable. */
-  accAdjVol: string | null;
-  /** Adjusted week-to-date market share as a decimal fraction. `null` when unavailable. */
-  accAdjShare: string | null;
-}
-⋮----
-/** Trading date. Unix timestamp in milliseconds. */
-⋮----
-/** Daily trading volume before weighting. `null` when unavailable. */
-⋮----
-/** Daily market share as a decimal fraction. `null` when unavailable. */
-⋮----
-/** Adjusted daily trading volume. `null` when unavailable. */
-⋮----
-/** Adjusted daily market share as a decimal fraction. `null` when unavailable. */
-⋮----
-/** Week-to-date trading volume before weighting. `null` when unavailable. */
-⋮----
-/** Week-to-date market share as a decimal fraction. `null` when unavailable. */
-⋮----
-/** Adjusted week-to-date trading volume. `null` when unavailable. */
-⋮----
-/** Adjusted week-to-date market share as a decimal fraction. `null` when unavailable. */
-⋮----
-export interface GlpV2AssessmentDetails {
-  /** Start of the assessment period. Unix timestamp in milliseconds. */
-  assessStartTime: string;
-  /** End of the assessment period. Unix timestamp in milliseconds. */
-  assessEndTime: string;
-  /** Daily and week-to-date performance. Empty array when no data available. */
-  performance: GlpV2AssessmentPerformance[];
-}
-⋮----
-/** Start of the assessment period. Unix timestamp in milliseconds. */
-⋮----
-/** End of the assessment period. Unix timestamp in milliseconds. */
-⋮----
-/** Daily and week-to-date performance. Empty array when no data available. */
-⋮----
-export interface GlpV2PerformanceHistoryItem {
-  /** Start of the assessment period. Unix timestamp in milliseconds. */
-  assessStartTime: string;
-  /** End of the assessment period. Unix timestamp in milliseconds. */
-  assessEndTime: string;
-  /** GLP tier used for this assessment. */
-  tier: string;
-  /** Tier determined by this assessment. Empty string when unavailable. */
-  nextTier: string;
-  /** Trading volume for the assessment period before weighting. `null` when unavailable. */
-  accOrigVol: string | null;
-  /** Market share for the assessment period as a decimal fraction. `null` when unavailable. */
-  accOrigShare: string | null;
-  /** Adjusted trading volume for the assessment period. `null` when unavailable. */
-  accAdjVol: string | null;
-  /** Adjusted market share for the assessment period as a decimal fraction. `null` when unavailable. */
-  accAdjShare: string | null;
-  /** Tier outcome. Empty string when unavailable. */
-  assessResult: GlpV2TierOutcome;
-}
-⋮----
-/** Start of the assessment period. Unix timestamp in milliseconds. */
-⋮----
-/** End of the assessment period. Unix timestamp in milliseconds. */
-⋮----
-/** GLP tier used for this assessment. */
-⋮----
-/** Tier determined by this assessment. Empty string when unavailable. */
-⋮----
-/** Trading volume for the assessment period before weighting. `null` when unavailable. */
-⋮----
-/** Market share for the assessment period as a decimal fraction. `null` when unavailable. */
-⋮----
-/** Adjusted trading volume for the assessment period. `null` when unavailable. */
-⋮----
-/** Adjusted market share for the assessment period as a decimal fraction. `null` when unavailable. */
-⋮----
-/** Tier outcome. Empty string when unavailable. */
-⋮----
-export interface GlpV2PerformanceHistory {
-  /** Weekly assessment results. Empty array when no history available. */
-  performance: GlpV2PerformanceHistoryItem[];
-}
-⋮----
-/** Weekly assessment results. Empty array when no history available. */
-⋮----
-export interface GlpCEnrollmentInstrument {
-  instType: 'SPOT' | 'PERP';
-  instId: string;
-}
-⋮----
-export interface GlpCEligibleInstrument extends GlpCEnrollmentInstrument {
-  instGroup: 'G1' | 'G2' | 'G3';
-  registeredClientCount: number;
-  /** 7-day daily average platform trading volume. */
-  dailyAvgPlatTv7d: string;
-  /** 7-day average third-best ask/bid spread divided by their midpoint, in bp. */
-  b3PriceLevel: string;
-  /** 7-day average combined bid/ask quote size across levels 1-3, in USD. */
-  b3PriceQuoteSize: string;
-  /** Required minute market share as a decimal fraction. */
-  requiredMarketShare: string;
-  /** Required hourly uptime as a decimal fraction. */
-  requiredUptime: string;
-}
-⋮----
-/** 7-day daily average platform trading volume. */
-⋮----
-/** 7-day average third-best ask/bid spread divided by their midpoint, in bp. */
-⋮----
-/** 7-day average combined bid/ask quote size across levels 1-3, in USD. */
-⋮----
-/** Required minute market share as a decimal fraction. */
-⋮----
-/** Required hourly uptime as a decimal fraction. */
-⋮----
-export interface GlpCEligibleInstruments {
-  page: number;
-  pageSize: number;
-  total: number;
-  /** Zero-based offset of the current page. */
-  startIndex: number;
-  hasNextPage: boolean;
-  rows: GlpCEligibleInstrument[];
-}
-⋮----
-/** Zero-based offset of the current page. */
-⋮----
-export interface GlpCEnrollmentResult {
-  enrolledInsts: GlpCEnrollmentInstrument[];
-  failedInsts: GlpCEnrollmentInstrument[];
-}
-⋮----
-export interface GlpCEnrollmentStatistics {
-  totalInstCount: number;
-  registeredInstCount: number;
-  /** Not necessarily totalInstCount minus registeredInstCount. */
-  availableInstCount: number;
-}
-⋮----
-/** Not necessarily totalInstCount minus registeredInstCount. */
-⋮----
-export type GlpCMinuteStatus = 'QUALIFIED' | 'NOT_QUALIFIED' | '';
-⋮----
-export type GlpCAssessmentReasonCode =
-  | 'QUALIFIED'
-  | 'BELOW_THRESHOLD'
-  | 'NO_CUSTOMER_QUOTE'
-  | 'MARKET_DENOMINATOR_ZERO'
-  | 'SOURCE_DATA_MISSING'
-  | 'SOURCE_DATA_INVALID'
-  | '';
-⋮----
-export interface GlpCQuoteAssessmentLevel {
-  /** Price level, starting from 1. */
-  level: string;
-  multiplier: string;
-  bidQuoteSizeUsd: string;
-  askQuoteSizeUsd: string;
-  bidMultipliedSizeUsd: string;
-  askMultipliedSizeUsd: string;
-}
-⋮----
-/** Price level, starting from 1. */
-⋮----
-/** Assessment values are strings; unavailable values are empty strings. */
-export interface GlpCMinuteAssessment {
-  instIdCode: string;
-  instType: 'SPOT' | 'PERP' | '';
-  instId: string;
-  /** Start of the minute, Unix timestamp in milliseconds. */
-  minuteTs: string;
-  /** Bilateral weighted share as a decimal fraction, to 10 decimal places. */
-  bilateralWeightedShare: string;
-  threshold: string;
-  minuteStatus: GlpCMinuteStatus;
-  reasonCode: GlpCAssessmentReasonCode;
-  participantBidOriginalQuoteSizeUsd: string;
-  participantAskOriginalQuoteSizeUsd: string;
-  participantBidWeightedQuoteSizeUsd: string;
-  participantAskWeightedQuoteSizeUsd: string;
-  levels: GlpCQuoteAssessmentLevel[];
-}
-⋮----
-/** Start of the minute, Unix timestamp in milliseconds. */
-⋮----
-/** Bilateral weighted share as a decimal fraction, to 10 decimal places. */
-⋮----
-export interface GlpCMinuteStatusDetail {
-  /** Start of the minute, Unix timestamp in milliseconds. */
-  minuteTs: string;
-  minuteStatus: GlpCMinuteStatus;
-  reasonCode: GlpCAssessmentReasonCode;
-}
-⋮----
-/** Start of the minute, Unix timestamp in milliseconds. */
-⋮----
-/** Assessment values are strings; unavailable values are empty strings. */
-export interface GlpCHourlyInstrumentAssessment {
-  instIdCode: string;
-  instType: 'SPOT' | 'PERP' | '';
-  instId: string;
-  /** Start of the assessment hour, Unix timestamp in milliseconds. */
-  assessmentHour: string;
-  instGroup: 'G1' | 'G2' | 'G3' | '';
-  threshold: string;
-  /** Required hourly uptime as a decimal fraction. */
-  requiredHourlyUptime: string;
-  qualifiedMinutes: string;
-  notQualifiedMinutes: string;
-  /** qualifiedMinutes divided by 60, to 10 decimal places. */
-  hourlyUptime: string;
-  hourStatus: 'QUALIFIED' | 'NOT_QUALIFIED' | 'DELAYED' | '';
-  /** Intended effective hour, Unix timestamp in milliseconds. */
-  intendedEffectiveHour: string;
-  /** Finalization time, Unix timestamp in milliseconds. Empty when DELAYED. */
-  finalizedAt: string;
-  minuteStatusDetail: GlpCMinuteStatusDetail[];
-}
-⋮----
-/** Start of the assessment hour, Unix timestamp in milliseconds. */
-⋮----
-/** Required hourly uptime as a decimal fraction. */
-⋮----
-/** qualifiedMinutes divided by 60, to 10 decimal places. */
-⋮----
-/** Intended effective hour, Unix timestamp in milliseconds. */
-⋮----
-/** Finalization time, Unix timestamp in milliseconds. Empty when DELAYED. */
-⋮----
-/** Assessment values are strings; unavailable values are empty strings. */
-export interface GlpCHourlyAssessmentSummary {
-  /** Start of the assessment hour, Unix timestamp in milliseconds. */
-  assessmentHour: string;
-  /** Perpetuals, including X-Perp, are returned as SWAP. */
-  instType: 'SPOT' | 'SWAP' | '';
-  state: 'in_progress' | 'finalized' | 'delayed' | '';
-  registeredInstCount: string;
-  qualifiedInstCount: string;
-  /** qualifiedInstCount divided by registeredInstCount, to 10 decimal places. */
-  qualifiedInstRatio: string;
-  /** Calculated tier, not confirmation of applied fees. Empty if fewer than 10 or unknown. */
-  tier: '1' | '2' | '3' | '4' | '';
-  /** Intended effective hour, Unix timestamp in milliseconds. */
-  intendedEffectiveHour: string;
-}
-⋮----
-/** Start of the assessment hour, Unix timestamp in milliseconds. */
-⋮----
-/** Perpetuals, including X-Perp, are returned as SWAP. */
-⋮----
-/** qualifiedInstCount divided by registeredInstCount, to 10 decimal places. */
-⋮----
-/** Calculated tier, not confirmation of applied fees. Empty if fewer than 10 or unknown. */
-⋮----
-/** Intended effective hour, Unix timestamp in milliseconds. */
-
-================
-File: src/types/rest/response/private-trade.ts
-================
-import {
-  AlgoOrderState,
-  AlgoOrderType,
-  AlgoPositionSide,
-  numberInString,
-  OrderState,
-  OrderType,
-  PositionSide,
-} from '../shared.js';
-⋮----
-/**
- * Nested rows in `attachAlgoOrds` on orders / history (incl. trailing stop fields)
- */
-export interface AttachAlgoOrderDetail {
-  attachAlgoClOrdId?: string;
-  tpTriggerPx?: string;
-  tpTriggerRatio?: string;
-  tpOrdPx?: string;
-  tpOrdKind?: string;
-  slTriggerPx?: string;
-  slTriggerRatio?: string;
-  slOrdPx?: string;
-  tpTriggerPxType?: string;
-  slTriggerPxType?: string;
-  sz?: string;
-  amendPxOnTriggerType?: string;
-  callbackRatio?: string;
-  callbackSpread?: string;
-  activePx?: string;
-}
-⋮----
-export interface OrderResult {
-  clOrdId: string;
-  ordId: string;
-  tag: string;
-  ts: string;
-  sCode: numberInString;
-  subCode?: string;
-  sMsg: string;
-}
-⋮----
-export interface CancelledOrderResult {
-  clOrdId: string;
-  ordId: string;
-  sCode: string;
-  subCode?: string;
-  sMsg: string;
-}
-⋮----
-export interface AmendedOrder {
-  clOrdId: string;
-  ordId: string;
-  reqId: string;
-  sCode: string;
-  subCode?: string;
-  sMsg: string;
-}
-export interface ClosedPositions {
-  instId: string;
-  posSide: PositionSide;
-}
-⋮----
-export interface OrderDetails {
-  instType: string;
-  instId: string;
-  ccy: string;
-  ordId: string;
-  clOrdId: string;
-  tag: string;
-  px: string;
-  sz: string;
-  pnl: string;
-  ordType: OrderType;
-  side: string;
-  posSide: PositionSide;
-  tdMode: string;
-  accFillSz: string;
-  fillPx: string;
-  tradeId: string;
-  fillSz: string;
-  fillTime: string;
-  state: OrderState;
-  avgPx: string;
-  lever: string;
-  tpTriggerPx: string;
-  tpTriggerPxType: string;
-  tpOrdPx: string;
-  slTriggerPx: string;
-  slTriggerPxType: string;
-  slOrdPx: string;
-  attachAlgoOrds?: AttachAlgoOrderDetail[];
-  feeCcy: string;
-  fee: string;
-  rebateCcy: string;
-  rebate: string;
-  tgtCcy: string;
-  category: string;
-  outcome?: string;
-  uTime: string;
-  cTime: string;
-}
-⋮----
-export interface OrderListItem {
-  accFillSz: string;
-  avgPx: string;
-  cTime: string;
-  category: string;
-  ccy: string;
-  clOrdId: string;
-  fee: string;
-  feeCcy: string;
-  fillPx: string;
-  fillSz: string;
-  fillTime: string;
-  instId: string;
-  instType: string;
-  lever: string;
-  ordId: string;
-  ordType: OrderType;
-  pnl: string;
-  posSide: PositionSide;
-  px: string;
-  pxUsd: string;
-  pxVol: string;
-  pxType: string;
-  rebate: string;
-  rebateCcy: string;
-  side: string;
-  attachAlgoClOrdId: string;
-  slOrdPx: string;
-  slTriggerPx: string;
-  slTriggerPxType: string;
-  state: OrderState;
-  stpId: string;
-  stpMode: string;
-  sz: string;
-  tag: string;
-  tgtCcy: string;
-  tdMode: string;
-  source: string;
-  tpOrdPx: string;
-  tpTriggerPx: string;
-  tpTriggerPxType: string;
-  tradeId: string;
-  reduceOnly: string;
-  quickMgnType: string;
-  algoClOrdId: string;
-  algoId: string;
-  uTime: string;
-  attachAlgoOrds?: AttachAlgoOrderDetail[];
-  outcome?: string;
-}
-⋮----
-export interface HistoricOrder {
-  instType: string;
-  instId: string;
-  ccy: string;
-  ordId: string;
-  clOrdId: string;
-  tag: string;
-  px: string;
-  pxUsd: string;
-  pxVol: string;
-  pxType: string;
-  sz: string;
-  ordType: OrderType;
-  side: string;
-  posSide: PositionSide;
-  tdMode: string;
-  accFillSz: string;
-  fillPx: string;
-  tradeId: string;
-  fillSz: string;
-  fillTime: string;
-  state: OrderState;
-  avgPx: string;
-  lever: string;
-  attachAlgoClOrdId: string;
-  tpTriggerPx: string;
-  tpTriggerPxType: string;
-  tpOrdPx: string;
-  slTriggerPx: string;
-  slTriggerPxType: string;
-  slOrdPx: string;
-  attachAlgoOrds?: AttachAlgoOrderDetail[];
-  stpId: string;
-  stpMode: string;
-  feeCcy: string;
-  fee: string;
-  rebateCcy: string;
-  source: string;
-  rebate: string;
-  tgtCcy: string;
-  pnl: string;
-  category: string;
-  reduceOnly: string;
-  cancelSource: string;
-  cancelSourceReason: string;
-  algoClOrdId: string;
-  algoId: string;
-  outcome?: string;
-  uTime: string;
-  cTime: string;
-}
-⋮----
-export interface OrderFill {
-  instType: string;
-  instId: string;
-  tradeId: string;
-  ordId: string;
-  clOrdId: string;
-  billId: string;
-  tag: string;
-  fillPx: string;
-  fillSz: string;
-  side: string;
-  posSide: PositionSide;
-  execType: string;
-  feeCcy: string;
-  fee: string;
-  ts: string;
-}
-⋮----
-export interface AlgoOrderResult {
-  algoId: string;
-  algoClOrdId: string;
-  sCode: string;
-  sMsg: string;
-}
-⋮----
-export interface AmendAlgoOrderResult extends AlgoOrderResult {
-  reqId: string;
-}
-⋮----
-export interface AlgoOrderDetailsResult {
-  instType: string;
-  instId: string;
-  ordId: string;
-  ordIdList: string[];
-  ccy: string;
-  clOrdId: string;
-  algoId: string;
-  attachAlgoOrds?: AttachAlgoOrderDetail[];
-  sz: string;
-  closeFraction: string;
-  ordType: AlgoOrderType;
-  side: string;
-  posSide: AlgoPositionSide;
-  tdMode: string;
-  tgtCcy: string;
-  state: AlgoOrderState;
-  lever: string;
-  tpTriggerPx: string;
-  tpTriggerPxType: string;
-  tpOrdPx: string;
-  slTriggerPx: string;
-  slTriggerPxType: string;
-  slOrdPx: string;
-  triggerPx: string;
-  triggerPxType: string;
-  ordPx: string;
-  actualSz: string;
-  actualPx: string;
-  actualSide: string;
-  pxVar: string;
-  pxSpread: string;
-  pxLimit: string;
-  szLimit: string;
-  tag: string;
-  timeInterval: string;
-  callbackRatio: string;
-  callbackSpread: string;
-  activePx: string;
-  moveTriggerPx: string;
-  reduceOnly: string;
-  triggerTime: string;
-  quickMgnType: string;
-  last: string;
-  failCode: string;
-  algoClOrdId: string;
-  amendPxOnTriggerType: string;
-  cTime: string;
-  isTradeBorrowMode: boolean;
-  chaseType?: string;
-  chaseVal?: string;
-  maxChaseType?: string;
-  maxChaseVal?: string;
-  /** Sub-order type for trigger orders: fok, ioc, chase, or empty. */
-  advanceOrdType?: string;
-  /** Chase params when advanceOrdType is chase. */
-  advChaseParams?: {
-    chaseType?: string;
-    chaseVal?: string;
-    maxChaseType?: string;
-    maxChaseVal?: string;
-  }[];
-  /** algoId(s) of algo order(s) spawned when trigger fires (chase). Empty before trigger. */
-  subAlgoIdList?: string[];
-}
-⋮----
-/** Sub-order type for trigger orders: fok, ioc, chase, or empty. */
-⋮----
-/** Chase params when advanceOrdType is chase. */
-⋮----
-/** algoId(s) of algo order(s) spawned when trigger fires (chase). Empty before trigger. */
-⋮----
-export interface AlgoOrderListItem {
-  activePx: string;
-  actualPx: string;
-  actualSide: string;
-  actualSz: string;
-  algoId: string;
-  attachAlgoOrds?: AttachAlgoOrderDetail[];
-  cTime: string;
-  callbackRatio: string;
-  callbackSpread: string;
-  ccy: string;
-  clOrdId: string;
-  instId: string;
-  instType: string;
-  lever: string;
-  moveTriggerPx: string;
-  ordId: string;
-  ordIdList: string[];
-  ordPx: string;
-  ordType: AlgoOrderType;
-  posSide: AlgoPositionSide;
-  pxLimit: string;
-  pxSpread: string;
-  pxVar: string;
-  side: string;
-  slOrdPx: string;
-  slTriggerPx: string;
-  slTriggerPxType: string;
-  state: AlgoOrderState;
-  sz: string;
-  closeFraction: string;
-  szLimit: string;
-  tag: string;
-  tdMode: string;
-  tgtCcy: string;
-  timeInterval: string;
-  tpOrdPx: string;
-  tpTriggerPx: string;
-  tpTriggerPxType: string;
-  triggerPx: string;
-  reduceOnly: string;
-  triggerPxType: string;
-  quickMgnType: string;
-  last: string;
-  failCode: string;
-  algoClOrdId: string;
-  triggerTime: string;
-  amendPxOnTriggerType: string;
-  isTradeBorrowMode: boolean;
-  chaseType?: string;
-  chaseVal?: string;
-  maxChaseType?: string;
-  maxChaseVal?: string;
-  advanceOrdType?: string;
-  advChaseParams?: {
-    chaseType?: string;
-    chaseVal?: string;
-    maxChaseType?: string;
-    maxChaseVal?: string;
-  }[];
-  subAlgoIdList?: string[];
-}
-⋮----
-export interface HistoricAlgoOrder {
-  activePx: string;
-  actualPx: string;
-  actualSide: string;
-  actualSz: string;
-  algoClOrdId: string;
-  algoId: string;
-  attachAlgoOrds?: AttachAlgoOrderDetail[];
-  cTime: string;
-  callbackRatio: string;
-  callbackSpread: string;
-  ccy: string;
-  clOrdId: string;
-  closeFraction: string;
-  failCode: string;
-  instId: string;
-  instType: string;
-  last: string;
-  lever: string;
-  moveTriggerPx: string;
-  ordId: string;
-  ordIdList: string[];
-  ordPx: string;
-  ordType: AlgoOrderType;
-  posSide: AlgoPositionSide;
-  pxLimit: string;
-  pxSpread: string;
-  pxVar: string;
-  quickMgnType: string;
-  reduceOnly: string;
-  side: string;
-  slOrdPx: string;
-  slTriggerPx: string;
-  slTriggerPxType: string;
-  state: AlgoOrderState;
-  sz: string;
-  szLimit: string;
-  tag: string;
-  tdMode: string;
-  tgtCcy: string;
-  timeInterval: string;
-  tpOrdPx: string;
-  tpTriggerPx: string;
-  tpTriggerPxType: string;
-  triggerPx: string;
-  triggerPxType: string;
-  triggerTime: string;
-  amendPxOnTriggerType: string;
-  isTradeBorrowMode: boolean;
-  chaseType?: string;
-  chaseVal?: string;
-  maxChaseType?: string;
-  maxChaseVal?: string;
-  advanceOrdType?: string;
-  advChaseParams?: {
-    chaseType?: string;
-    chaseVal?: string;
-    maxChaseType?: string;
-    maxChaseVal?: string;
-  }[];
-  subAlgoIdList?: string[];
-}
-⋮----
-export interface CancelAllAfterResponse {
-  triggerTime: string;
-  tag: string;
-  ts: string;
-}
 
 ================
 File: src/types/rest/request/public.ts
@@ -8471,643 +8255,13 @@ export interface GetCorporateActionsRequest {
 ⋮----
 export interface GetInsuranceFundRequest {
   instType?: string;
-  type?:
-    | 'liquidation_balance_deposit'
-    | 'bankruptcy_loss'
-    | 'platform_revenue'
-    | 'adl';
+  type?: 'liquidation_balance_deposit' | 'bankruptcy_loss' | 'rebalance';
   instFamily?: string;
   ccy?: string;
   before?: string;
   after?: string;
   limit?: string;
 }
-
-================
-File: src/types/websockets/ws-api-request.ts
-================
-import type {
-  AmendAttachedTrailingStop,
-  AttachAlgoOrdRequest,
-} from '../rest/request/trade.js';
-import {
-  numberInString,
-  OrderSide,
-  OrderType,
-  PositionSide,
-  TradeMode,
-} from '../rest/shared.js';
-⋮----
-export interface WSAPIPlaceOrderRequestV5 {
-  /** Instrument ID. Deprecated March 2026; use instIdCode for lower latency. */
-  instId?: string;
-  /** Instrument ID code. Takes precedence over instId if both provided. Use Get instruments to map. */
-  instIdCode?: number;
-  tdMode: TradeMode;
-  ccy?: string;
-  clOrdId?: string;
-  tag?: string;
-  side: OrderSide;
-  posSide?: PositionSide;
-  ordType: OrderType;
-  /** Quantity to buy or sell */
-  sz: numberInString;
-  px?: numberInString;
-  pxUsd?: numberInString;
-  pxVol?: numberInString;
-  reduceOnly?: boolean;
-  /** A spot buy on BTC-USDT with "base_ccy" would mean the QTY (sz) is in USDT */
-  tgtCcy?: 'base_ccy' | 'quote_ccy';
-  /**
-   * Maximum acceptable slippage for spot and spot margin market-side orders, where tgtCcy is the received currency (base_ccy for buy, quote_ccy for sell).
-   * Range: 0 to 0.05 (0% to 5%, inclusive). Up to 2 decimal places, e.g. 0.01 (1%) and 0.0123 (1.23%). Defaults to 0.00% if not specified.
-   * Only applicable to SPOT and SPOT margin market orders. Cannot be amended on an existing order.
-   */
-  slippagePct?: string;
-  banAmend?: boolean;
-  tradeQuoteCcy?: string;
-  stpMode?: 'cancel_maker' | 'cancel_taker' | 'cancel_both';
-  /**
-   * RPI taker access for limit/market/fok/ioc. Default false.
-   * Alias `isElpTakerAccess` accepted until 2026-10-31.
-   */
-  rpiTakerAccess?: boolean;
-  /** @deprecated Use `rpiTakerAccess`. Alias until 2026-10-31. */
-  isElpTakerAccess?: boolean;
-  /** RPI maker spacing: auto-round price when true. Only for ordType rpi. */
-  rpiPxRound?: boolean;
-  /** EVENTS: `"1"` for non-`post_only` orders when required (error 54086 if missing). Ignored since 2026-07-24. */
-  speedBump?: string;
-  /** EVENTS: `yes` or `no`. */
-  outcome?: string;
-  attachAlgoOrds?: AttachAlgoOrdRequest[];
-}
-⋮----
-/** Instrument ID. Deprecated March 2026; use instIdCode for lower latency. */
-⋮----
-/** Instrument ID code. Takes precedence over instId if both provided. Use Get instruments to map. */
-⋮----
-/** Quantity to buy or sell */
-⋮----
-/** A spot buy on BTC-USDT with "base_ccy" would mean the QTY (sz) is in USDT */
-⋮----
-/**
-   * Maximum acceptable slippage for spot and spot margin market-side orders, where tgtCcy is the received currency (base_ccy for buy, quote_ccy for sell).
-   * Range: 0 to 0.05 (0% to 5%, inclusive). Up to 2 decimal places, e.g. 0.01 (1%) and 0.0123 (1.23%). Defaults to 0.00% if not specified.
-   * Only applicable to SPOT and SPOT margin market orders. Cannot be amended on an existing order.
-   */
-⋮----
-/**
-   * RPI taker access for limit/market/fok/ioc. Default false.
-   * Alias `isElpTakerAccess` accepted until 2026-10-31.
-   */
-⋮----
-/** @deprecated Use `rpiTakerAccess`. Alias until 2026-10-31. */
-⋮----
-/** RPI maker spacing: auto-round price when true. Only for ordType rpi. */
-⋮----
-/** EVENTS: `"1"` for non-`post_only` orders when required (error 54086 if missing). Ignored since 2026-07-24. */
-⋮----
-/** EVENTS: `yes` or `no`. */
-⋮----
-export interface WSAPIAmendOrderRequestV5 {
-  /**
-   * If set, ignored  for `amend-order` / `batch-amend-orders` — use `ordId`/`clOrdId` to identify the order.
-   * Map codes via Get instruments as needed.
-   */
-  instId?: string;
-  /** Use Get instruments to map. */
-  instIdCode?: number;
-  cxlOnFail?: boolean;
-  ordId?: string;
-  clOrdId?: string;
-  reqId?: string;
-  newSz?: string;
-  newPx?: string;
-  newPxUsd?: string;
-  newPxVol?: string;
-  /** Ignored since 2026-07-24 (event-contract speed bump removed). */
-  speedBump?: string;
-  /** RPI taker access. Not inherited on amend - omit = false. */
-  rpiTakerAccess?: boolean;
-  /** @deprecated Use `rpiTakerAccess`. Alias until 2026-10-31. */
-  isElpTakerAccess?: boolean;
-  /** RPI maker spacing: auto-round price when true. Only for ordType rpi. */
-  rpiPxRound?: boolean;
-  attachAlgoOrds?: AmendAttachedTrailingStop[];
-}
-⋮----
-/**
-   * If set, ignored  for `amend-order` / `batch-amend-orders` — use `ordId`/`clOrdId` to identify the order.
-   * Map codes via Get instruments as needed.
-   */
-⋮----
-/** Use Get instruments to map. */
-⋮----
-/** Ignored since 2026-07-24 (event-contract speed bump removed). */
-⋮----
-/** RPI taker access. Not inherited on amend - omit = false. */
-⋮----
-/** @deprecated Use `rpiTakerAccess`. Alias until 2026-10-31. */
-⋮----
-/** RPI maker spacing: auto-round price when true. Only for ordType rpi. */
-⋮----
-export interface WSAPIMassCancelOrdersRequestV5 {
-  instType: string;
-  instFamily: string;
-  lockInterval?: string;
-}
-⋮----
-export interface WSAPIPlaceSpreadOrderRequestV5 {
-  sprdId: string;
-  clOrdId?: string;
-  tag?: string;
-  side: OrderSide;
-  ordType: OrderType;
-  sz: numberInString;
-  px?: numberInString;
-}
-⋮----
-export interface WSAPIAmendSpreadOrderRequestV5 {
-  ordId?: string;
-  clOrdId?: string;
-  reqId?: string;
-  newSz?: string;
-  newPx?: string;
-}
-⋮----
-export interface WSAPICancelSpreadOrderRequestV5 {
-  ordId?: string;
-  clOrdId?: string;
-}
-⋮----
-export interface WSAPISpreadMassCancelOrdersRequestV5 {
-  sprdId?: string;
-}
-
-================
-File: src/index.ts
-================
-// Top level REST types
-⋮----
-// REST/request
-⋮----
-// REST/response
-⋮----
-//
-
-================
-File: src/types/rest/shared.ts
-================
-/** Raw OKX REST error body. Not an Error instance; data may be absent. */
-export interface OKXAPIError {
-  code: string;
-  msg: string;
-  data?: unknown;
-}
-⋮----
-export type numberInString<T = string> = T;
-⋮----
-export interface APIResponse<T> {
-  code: '0';
-  msg: '';
-  data: T;
-}
-⋮----
-export type AlgoOrderType =
-  | 'conditional'
-  | 'oco'
-  | 'trigger'
-  | 'move_order_stop'
-  | 'iceberg'
-  | 'twap'
-  | 'chase';
-⋮----
-export type AlgoOrderState =
-  | 'live'
-  | 'pause'
-  | 'partially_effective'
-  | 'effective'
-  | 'canceled'
-  | 'order_failed'
-  | 'partially_failed';
-⋮----
-export type AlgoPositionSide = 'long' | 'short';
-⋮----
-export type ContractGridDirection = 'long' | 'short' | 'neutral';
-⋮----
-export type GridAlgoSubOrderType = 'live' | 'filled';
-⋮----
-export type InstrumentType =
-  | 'SPOT'
-  | 'MARGIN'
-  | 'SWAP'
-  | 'FUTURES'
-  | 'OPTION'
-  | 'EVENTS';
-⋮----
-export type MarginMode = 'cross' | 'isolated';
-⋮----
-export type OrderSide = 'buy' | 'sell';
-⋮----
-export type OrderType =
-  | 'market'
-  | 'limit'
-  | 'post_only'
-  | 'fok'
-  | 'ioc'
-  | 'optimal_limit_ioc'
-  | 'mmp'
-  | 'mmp_and_post_only'
-  /** @deprecated Use `rpi`. ELP alias accepted until 2026-10-31. */
-  | 'elp'
-  /** RPI maker (replaces `elp`; ELP alias accepted until 2026-10-31) */
-  | 'rpi';
-⋮----
-/** @deprecated Use `rpi`. ELP alias accepted until 2026-10-31. */
-⋮----
-/** RPI maker (replaces `elp`; ELP alias accepted until 2026-10-31) */
-⋮----
-export type OrderState =
-  | 'canceled'
-  | 'live'
-  | 'partially_filled'
-  | 'filled'
-  | 'mmp_canceled';
-⋮----
-export type PositionSide = 'net' | 'long' | 'short';
-⋮----
-export type PriceTriggerType = 'last' | 'index' | 'mark';
-⋮----
-export interface RFQLeg {
-  instId: string;
-  sz: string;
-  side: OrderSide;
-  tgtCcy?: string;
-}
-⋮----
-export interface RFQQuoteLegExtended {
-  px: string;
-  sz: string;
-  instId: string;
-  side: string;
-  fee: string;
-  feeCcy: string;
-  tradeId: string;
-}
-⋮----
-export type TradeMode = 'cross' | 'isolated' | 'cash' | 'spot_isolated';
-⋮----
-export interface TimestampObject {
-  ts: numberInString;
-}
-⋮----
-export interface Pagination {
-  after?: string;
-  before?: string;
-  limit?: string;
-}
-⋮----
-export type PosMode = 'long_short_mode' | 'net_mode';
-⋮----
-export type AccountLevel = '1' | '2' | '3' | '4';
-⋮----
-export type WithdrawState =
-  | '-3'
-  | '-2'
-  | '-1'
-  | '0'
-  | '1'
-  | '2'
-  | '4'
-  | '5'
-  | '6'
-  | '8'
-  | '9'
-  | '10'
-  | '12';
-
-================
-File: src/types/websockets/ws-request.ts
-================
-import type { InstrumentType } from '../rest/shared.js';
-⋮----
-export interface WsAuthRequestArg {
-  apiKey: string;
-  passphrase: string;
-  timestamp: string;
-  sign: string;
-}
-⋮----
-export type WsTradeOp =
-  | 'order'
-  | 'batch-orders'
-  | 'cancel-order'
-  | 'batch-cancel-orders'
-  | 'amend-order'
-  | 'batch-amend-order';
-⋮----
-export type WsPrivateChannel =
-  | 'account'
-  | 'positions'
-  | 'balance_and_position'
-  | 'orders'
-  | 'orders-algo'
-  | 'algo-advance'
-  | 'liquidation-warning'
-  | 'adl-warning'
-  | 'account-greeks'
-  | 'grid-orders-spot'
-  | 'grid-orders-contract'
-  | 'grid-orders-moon'
-  | 'grid-positions'
-  | 'grid-sub-orders';
-⋮----
-export type WsPublicKlineChannel =
-  | 'candle1Y'
-  | 'candle6M'
-  | 'candle3M'
-  | 'candle1M'
-  | 'candle1W'
-  | 'candle1D'
-  | 'candle2D'
-  | 'candle3D'
-  | 'candle5D'
-  | 'candle12H'
-  | 'candle6H'
-  | 'candle4H'
-  | 'candle2H'
-  | 'candle1H'
-  | 'candle30m'
-  | 'candle15m'
-  | 'candle5m'
-  | 'candle3m'
-  | 'candle1m'
-  | 'candle1s'
-  | 'candle1Yutc'
-  | 'candle3Mutc'
-  | 'candle1Mutc'
-  | 'candle1Wutc'
-  | 'candle1Dutc'
-  | 'candle2Dutc'
-  | 'candle3Dutc'
-  | 'candle5Dutc'
-  | 'candle12Hutc'
-  | 'candle6Hutc';
-⋮----
-export type WsPublicMarkPriceKlineChannel =
-  | 'mark-price-candle1Y'
-  | 'mark-price-candle6M'
-  | 'mark-price-candle3M'
-  | 'mark-price-candle1M'
-  | 'mark-price-candle1W'
-  | 'mark-price-candle1D'
-  | 'mark-price-candle2D'
-  | 'mark-price-candle3D'
-  | 'mark-price-candle5D'
-  | 'mark-price-candle12H'
-  | 'mark-price-candle6H'
-  | 'mark-price-candle4H'
-  | 'mark-price-candle2H'
-  | 'mark-price-candle1H'
-  | 'mark-price-candle30m'
-  | 'mark-price-candle15m'
-  | 'mark-price-candle5m'
-  | 'mark-price-candle3m'
-  | 'mark-price-candle1m'
-  | 'mark-price-candle1Yutc'
-  | 'mark-price-candle3Mutc'
-  | 'mark-price-candle1Mutc'
-  | 'mark-price-candle1Wutc'
-  | 'mark-price-candle1Dutc'
-  | 'mark-price-candle2Dutc'
-  | 'mark-price-candle3Dutc'
-  | 'mark-price-candle5Dutc'
-  | 'mark-price-candle12Hutc'
-  | 'mark-price-candle6Hutc';
-⋮----
-export type WsPublicIndexKlineChannel =
-  | 'index-candle1Y'
-  | 'index-candle6M'
-  | 'index-candle3M'
-  | 'index-candle1M'
-  | 'index-candle1W'
-  | 'index-candle1D'
-  | 'index-candle2D'
-  | 'index-candle3D'
-  | 'index-candle5D'
-  | 'index-candle12H'
-  | 'index-candle6H'
-  | 'index-candle4H index -candle2H'
-  | 'index-candle1H'
-  | 'index-candle30m'
-  | 'index-candle15m'
-  | 'index-candle5m'
-  | 'index-candle3m'
-  | 'index-candle1m'
-  | 'index-candle1Yutc'
-  | 'index-candle3Mutc'
-  | 'index-candle1Mutc'
-  | 'index-candle1Wutc'
-  | 'index-candle1Dutc'
-  | 'index-candle2Dutc'
-  | 'index-candle3Dutc'
-  | 'index-candle5Dutc'
-  | 'index-candle12Hutc'
-  | 'index-candle6Hutc';
-⋮----
-export type WsPublicOrderBooksChannel =
-  | 'books'
-  | 'books5'
-  | 'bbo-tbt'
-  | 'bbo-rpi-tbt'
-  | 'books-l2-tbt'
-  | 'books50-l2-tpt'
-  /** @deprecated Use `books-rpi`. ELP-only book; retired after 2026-10-31. */
-  | 'books-elp'
-  /** Consolidated organic + RPI depth (replaces books-elp). */
-  | 'books-rpi';
-⋮----
-/** @deprecated Use `books-rpi`. ELP-only book; retired after 2026-10-31. */
-⋮----
-/** Consolidated organic + RPI depth (replaces books-elp). */
-⋮----
-export type WsPublicChannel =
-  | 'instruments'
-  | 'tickers'
-  | 'open-interest'
-  | WsPublicKlineChannel
-  | WsPublicMarkPriceKlineChannel
-  | WsPublicIndexKlineChannel
-  | 'trades'
-  | 'estimated-price'
-  | 'mark-price'
-  | 'price-limit'
-  | WsPublicOrderBooksChannel
-  | 'opt-summary'
-  | 'funding-rate'
-  | 'index-tickers'
-  | 'status'
-  | 'liquidation-orders'
-  | 'event-contract-markets';
-⋮----
-export type WsBusinessPrivateChannel =
-  | 'orders-algo'
-  | 'algo-advance'
-  | 'deposit-info'
-  | 'withdrawal-info'
-  | 'grid-orders-spot'
-  | 'grid-orders-contract'
-  | 'grid-orders-moon'
-  | 'grid-positions'
-  | 'grid-sub-orders'
-  | 'algo-recurring-buy';
-⋮----
-export type WsBusinessPublicChannel =
-  | WsPublicKlineChannel
-  | WsPublicMarkPriceKlineChannel
-  | WsPublicIndexKlineChannel;
-⋮----
-export type WsBusinessChannel =
-  | WsBusinessPrivateChannel
-  | WsBusinessPublicChannel;
-⋮----
-export type WsChannel = WsPublicChannel | WsPrivateChannel | WsBusinessChannel;
-⋮----
-/** Used to trigger order actions over websockets (e.g. placing & cancelling orders) */
-export interface WsTradeBaseRequest {
-  op: WsTradeOp;
-  id: string;
-  args: any[];
-}
-⋮----
-export interface WsBaseRequestArg {
-  channel: WsChannel;
-}
-⋮----
-/**
- *
- * Args to be sent with top level requests
- *
- */
-⋮----
-export interface WsPrivateChannelArgTickers extends WsBaseRequestArg {
-  channel: 'tickers';
-  instId: string;
-}
-⋮----
-export interface WsPrivateChannelArgWithCcy extends WsBaseRequestArg {
-  channel: 'account' | 'account-greeks' | 'withdrawal-info';
-  ccy?: string;
-}
-⋮----
-/** `ANY` is used by some private subscription args; instruments channel uses `EVENTS` for event contracts. */
-export type WsChannelArgInstType = InstrumentType | 'ANY';
-⋮----
-export interface WsPrivateChannelArgWithInstFamily extends WsBaseRequestArg {
-  channel: 'positions' | 'orders' | 'orders-algo' | 'liquidation-warning';
-  instType: WsChannelArgInstType;
-  instFamily?: string;
-  instId?: string;
-}
-⋮----
-export interface WsPrivateChannelArgAlgo extends WsBaseRequestArg {
-  channel: 'algo-advance';
-  instType: WsChannelArgInstType;
-  instId?: string;
-  algoId?: string;
-}
-⋮----
-export interface WsPrivateChannelArgBalanceAndPosition
-  extends WsBaseRequestArg {
-  channel: 'balance_and_position';
-}
-⋮----
-export interface WsPrivateChannelArgGridOrders extends WsBaseRequestArg {
-  channel: 'grid-orders-spot' | 'grid-orders-contract' | 'grid-orders-moon';
-  instType: 'SPOT' | 'ANY';
-  instId?: string;
-  algoId?: string;
-}
-⋮----
-export interface WsPrivateChannelArgGridOther extends WsBaseRequestArg {
-  channel: 'grid-positions' | 'grid-sub-orders';
-  algoId: string;
-}
-⋮----
-/**
- * Pushes can be incremental: only instruments whose data changed.
- * Merge the local cache by `instId`. Do not treat each push as the full set.
- */
-export interface WsPublicChannelArgInstType extends WsBaseRequestArg {
-  channel: 'instruments';
-  instType: WsChannelArgInstType;
-}
-⋮----
-export interface WsPublicChannelArgInstId extends WsBaseRequestArg {
-  channel:
-    | 'tickers'
-    | 'open-interest'
-    | WsPublicKlineChannel
-    | WsPublicMarkPriceKlineChannel
-    | WsPublicIndexKlineChannel
-    | 'trades'
-    | 'mark-price'
-    | 'price-limit'
-    | WsPublicOrderBooksChannel
-    | 'funding-rate'
-    | 'index-tickers';
-  instId: string;
-}
-⋮----
-export type WsPublicChannelArgInstIdOrFamily = {
-  channel: 'estimated-price';
-  instType: 'OPTION' | 'FUTURES' | 'SWAP' | 'EVENTS';
-} & (
-  | {
-      instId: string;
-    }
-  | {
-      instFamily: string;
-    }
-);
-⋮----
-export interface WsPublicChannelArgOptionSummary extends WsBaseRequestArg {
-  channel: 'opt-summary';
-  instFamily: string;
-}
-⋮----
-export interface WsPublicChannelArgStatus extends WsBaseRequestArg {
-  channel: 'status';
-}
-⋮----
-export interface WsPublicChannelArgLiquidationOrders extends WsBaseRequestArg {
-  channel: 'liquidation-orders';
-  instType: 'SWAP' | 'FUTURES';
-}
-⋮----
-/** Event contract market status & floor strikes. @see public WS `event-contract-markets` */
-export interface WsPublicChannelArgEventContractMarkets
-  extends WsBaseRequestArg {
-  channel: 'event-contract-markets';
-  instType: 'EVENTS';
-}
-⋮----
-export type WsChannelSubUnSubRequestArg =
-  | WsPrivateChannelArgTickers
-  | WsPrivateChannelArgWithCcy
-  | WsPrivateChannelArgWithInstFamily
-  | WsPrivateChannelArgAlgo
-  | WsPrivateChannelArgBalanceAndPosition
-  | WsPrivateChannelArgGridOrders
-  | WsPrivateChannelArgGridOther
-  | WsPublicChannelArgInstType
-  | WsPublicChannelArgInstId
-  | WsPublicChannelArgInstIdOrFamily
-  | WsPublicChannelArgOptionSummary
-  | WsPublicChannelArgStatus
-  | WsPublicChannelArgLiquidationOrders
-  | WsPublicChannelArgEventContractMarkets;
 
 ================
 File: src/types/rest/request/trade.ts
@@ -10165,6 +9319,40 @@ export interface BorrowRepayHistoryItem {
   ts: string;
 }
 ⋮----
+export type AutoEarnInfoEarnType = '0' | '1';
+⋮----
+export interface AutoEarnInfo {
+  ccy: string;
+  earnType: AutoEarnInfoEarnType;
+  /** Current APR as a decimal, e.g. `0.0315` for 3.15%. */
+  earnApr: string;
+  /** Quota in `ccy` shared by the master account and sub-accounts. Empty if unlimited. */
+  earnQuota: string;
+}
+⋮----
+/** Current APR as a decimal, e.g. `0.0315` for 3.15%. */
+⋮----
+/** Quota in `ccy` shared by the master account and sub-accounts. Empty if unlimited. */
+⋮----
+export interface LiquidityBoosterBudget {
+  programId: 'x_perps_spot' | 'tradfi';
+  programName: string;
+  /** Budget month in YYYY-MM format (UTC+8). */
+  month: string;
+  ccy: string;
+  budgetTotal: string;
+  /** Remaining budget shared by all enrolled accounts. */
+  budgetRemaining: string;
+  /** Last calculation time as a Unix timestamp in milliseconds. */
+  uTime: string;
+}
+⋮----
+/** Budget month in YYYY-MM format (UTC+8). */
+⋮----
+/** Remaining budget shared by all enrolled accounts. */
+⋮----
+/** Last calculation time as a Unix timestamp in milliseconds. */
+⋮----
 export interface SetCollateralAssetsResult {
   type: 'all' | 'custom';
   ccyList: string[];
@@ -10246,331 +9434,769 @@ export interface MovePositionsResult {
 }
 
 ================
-File: src/websocket-client.ts
+File: src/types/rest/response/private-glp.ts
 ================
-/* eslint-disable @typescript-eslint/no-unsafe-declaration-merging */
-⋮----
-import { APICredentials } from './types/shared.js';
-import {
-  WsAPIOperationResponseMap,
-  WSAPIRequestFlags,
-  WSAPIRequestOKX,
-  WsAPITopicRequestParamMap,
-  WsAPIWsKeyTopicMap,
-  WsAuthRequest,
-  WSOperation,
-  WsRequestOperationOKX,
-} from './types/websockets/ws-api.js';
-import { MessageEventLike, WsDataEvent } from './types/websockets/ws-events.js';
-import { WSClientConfigurableOptions } from './types/websockets/ws-general.js';
-import {
-  WsAuthRequestArg,
-  WsChannelSubUnSubRequestArg,
-} from './types/websockets/ws-request.js';
-import {
-  BaseWebsocketClient,
-  EmittableEvent,
-  MidflightWsRequestEvent,
-  WSClientEventMap,
-} from './util/BaseWSClient.js';
-import { DefaultLogger } from './util/logger.js';
-import {
-  isConnCountEvent,
-  isWSAPIResponse,
-  isWsDataEvent,
-  isWsErrorEvent,
-  isWsLoginEvent,
-  isWsSubscribeEvent,
-  isWsUnsubscribeEvent,
-  neverGuard,
-} from './util/typeGuards.js';
-import {
-  SignAlgorithm,
-  SignEncodeMethod,
-  signMessage,
-} from './util/webCryptoAPI.js';
-import {
-  getDemoWsKey,
-  getPromiseRefForWSAPIRequest,
-  getWsKeyForMarket,
-  getWsKeyForTopicChannel,
-  getWsUrlForWsKey,
-  isWsPong,
-  PRIVATE_WS_KEYS,
-  PUBLIC_WS_KEYS,
-  requiresWSAPITag,
-  validateWSAPITag,
-  WS_EVENT_CODE_ENUM,
-  WS_KEY_MAP,
-  WS_LOGGER_CATEGORY,
-  WsKey,
-  WsTopicRequest,
-} from './util/websocket-util.js';
-import { WSConnectedResult } from './util/WsStore.types.js';
-⋮----
-// Type safety for on and emit handlers: https://stackoverflow.com/a/61609010/880837
-export declare interface WebsocketClient {
-  on<U extends keyof WSClientEventMap<WsKey, WsDataEvent>>(
-    event: U,
-    listener: WSClientEventMap<WsKey>[U],
-  ): this;
-
-  emit<U extends keyof WSClientEventMap<WsKey, WsDataEvent>>(
-    event: U,
-    ...args: Parameters<WSClientEventMap<WsKey>[U]>
-  ): boolean;
+export interface GlpMakerTaker {
+  maker: string;
+  taker: string;
 }
 ⋮----
-on<U extends keyof WSClientEventMap<WsKey, WsDataEvent>>(
-    event: U,
-    listener: WSClientEventMap<WsKey>[U],
-  ): this;
+export interface GlpVolumeBuckets {
+  typeA: GlpMakerTaker | null;
+  typeBTotal: GlpMakerTaker | null;
+  tradfiX2: GlpMakerTaker | null;
+  total: GlpMakerTaker;
+}
 ⋮----
-emit<U extends keyof WSClientEventMap<WsKey, WsDataEvent>>(
-    event: U,
-    ...args: Parameters<WSClientEventMap<WsKey>[U]>
-  ): boolean;
+export interface GlpShareBuckets {
+  typeA: GlpMakerTaker | null;
+  typeBAdj: GlpMakerTaker | null;
+  total: GlpMakerTaker;
+}
 ⋮----
-export class WebsocketClient extends BaseWebsocketClient<
+export interface GlpDailyMetrics {
+  volume: GlpVolumeBuckets;
+  share: GlpShareBuckets;
+}
 ⋮----
-constructor(options?: WSClientConfigurableOptions, logger?: DefaultLogger)
+export interface GlpMtdMetrics extends GlpDailyMetrics {
+  mtdStatus: string;
+  qualifyingShare: GlpMakerTaker;
+}
 ⋮----
-/**
-   * Request connection of all dependent (public & private) websockets, instead of waiting for automatic connection by library
+export interface GlpProgramPerformance {
+  program: string;
+  marketMakerBusinessId: string;
+  enrollmentStatus: string;
+  marketMakerLevelId: string;
+  enrolledTierDisplay: string;
+  qualifyingPool: string;
+  qualifyingRows: string[];
+  daily: GlpDailyMetrics;
+  mtd: GlpMtdMetrics;
+}
+⋮----
+export interface GlpTodayPerformance {
+  dataReady: boolean;
+  dataDate: string;
+  account: {
+    masterAccountId: string;
+    combinedAccountIds: string[];
+  };
+  programs: GlpProgramPerformance[];
+}
+⋮----
+export interface GlpHistoricalPerformanceItem {
+  date: string;
+  volume: GlpVolumeBuckets;
+  share: GlpShareBuckets;
+}
+⋮----
+export type GlpV2Program = 'GLP_A' | 'GLP_B';
+⋮----
+export type GlpV2Side = 'MAKER' | 'TAKER';
+⋮----
+export type GlpV2Instrument = 'SPOT' | 'PERP' | 'FUT_NTO';
+⋮----
+/** Estimated or assessed tier outcome. Empty string when unavailable. */
+export type GlpV2TierOutcome =
+  | ''
+  | 'disqualify'
+  | 'downgrade'
+  | 'qualify'
+  | 'upgrade';
+⋮----
+export type GlpV2AssessPeriod = 'PREVIOUS' | 'CURRENT';
+⋮----
+export interface GlpV2TierRequirement {
+  /** GLP tier name. */
+  tier: string;
+  /**
+   * Required market share as a decimal fraction. `"0.007"` = 0.7%.
+   * `null` when unavailable.
    */
-public connectAll(): Promise<WSConnectedResult | undefined>[]
+  share: string | null;
+}
 ⋮----
-public connectPublic(
-    businessEndpoint?: boolean,
-  ): Promise<WSConnectedResult | undefined>
-⋮----
-public connectPrivate(
-    businessEndpoint?: boolean,
-  ): Promise<WSConnectedResult | undefined>
+/** GLP tier name. */
 ⋮----
 /**
-   * Ensures the WS API connection is active and ready.
-   *
-   * You do not need to call this, but if you call this before making any WS API requests,
-   * it can accelerate the first request (by preparing the connection in advance).
-   */
-public connectWSAPI(): Promise<unknown[]>
-⋮----
-/** This call automatically ensures the connection is active AND authenticated before resolving */
-⋮----
-/**
-   * Subscribe to topics & track/persist them. They will be automatically resubscribed to if the connection drops/reconnects.
-   * @param wsEvents topic or list of topics
-   * @param isPrivateTopic optional - the library will try to detect private topics, you can use this to mark a topic as private (if the topic isn't recognised yet)
-   */
-public subscribe(
-    wsEvents: WsChannelSubUnSubRequestArg[] | WsChannelSubUnSubRequestArg,
-    isPrivateTopic?: boolean,
-  ): Promise<unknown>[]
-⋮----
-// Format and batch topic requests by WsKey (resolved dynamically)
-⋮----
-// Arrange into per-wsKey sorted lists
-⋮----
-/**
-   * Unsubscribe from topics & remove them from memory. They won't be re-subscribed to if the connection reconnects.
-   * @param wsTopics topic or list of topics
-   * @param isPrivateTopic optional - the library will try to detect private topics, you can use this to mark a topic as private (if the topic isn't recognised yet)
-   */
-public unsubscribe(
-    wsEvents: WsChannelSubUnSubRequestArg[] | WsChannelSubUnSubRequestArg,
-    isPrivateTopic?: boolean,
-  )
-⋮----
-// Format and batch topic requests by WsKey (resolved dynamically)
-⋮----
-// Arrange into per-wsKey sorted lists
-⋮----
-/**
-   *
-   *
-   * Internal methods required to integrate with the BaseWSClient
-   *
-   *
+   * Required market share as a decimal fraction. `"0.007"` = 0.7%.
+   * `null` when unavailable.
    */
 ⋮----
-public getMarketWsKey(type: 'private' | 'business'): WsKey
+export interface GlpV2OverviewPerformance {
+  /** Trading date. Unix timestamp in milliseconds. */
+  date: string;
+  /** Assessment period containing this trading date. */
+  assessPeriod: GlpV2AssessPeriod;
+  /** Week-to-date market share as a decimal fraction. `null` when unavailable. */
+  share: string | null;
+  /** Week-to-date trading volume. `null` when unavailable. */
+  vol: string | null;
+}
 ⋮----
-// returns private or business ws key for the active api market
-// defaults to global
-// automatically resolves to demo trading wsKeys under the hood (WSClient)
+/** Trading date. Unix timestamp in milliseconds. */
 ⋮----
-protected sendPingEvent(wsKey: WsKey): void
+/** Assessment period containing this trading date. */
 ⋮----
-protected sendPongEvent(wsKey: WsKey): void
+/** Week-to-date market share as a decimal fraction. `null` when unavailable. */
 ⋮----
-protected isWsPing(data: any): boolean
+/** Week-to-date trading volume. `null` when unavailable. */
 ⋮----
-protected isWsPong(data: any): boolean
-⋮----
-protected isPrivateTopicRequest(
-    _request: WsTopicRequest<string>,
-    wsKey: WsKey,
-  ): boolean
-⋮----
-protected getPrivateWSKeys(): WsKey[]
-⋮----
-protected isAuthOnConnectWsKey(wsKey: WsKey): boolean
-⋮----
-protected async getWsUrl(wsKey: WsKey): Promise<string>
-⋮----
-protected getMaxTopicsPerSubscribeEvent(): number | null
-⋮----
-/**
-   * @returns one or more correctly structured request events for performing a operations over WS. This can vary per exchange spec.
+export interface GlpV2OverviewProgram {
+  /**
+   * Product and trading-side identifier.
+   * `14` SPOT MAKER, `15` FUT_NTO MAKER, `16` PERP MAKER,
+   * `17` SPOT TAKER, `18` FUT_NTO TAKER, `19` PERP TAKER.
    */
-protected async getWsRequestEvents(
-    operation: WSOperation,
-    requests: WsTopicRequest<string, object>[],
-  ): Promise<MidflightWsRequestEvent<WsRequestOperationOKX<object>>[]>
-⋮----
-// Previously used to track topics in a request. Keeping this for subscribe/unsubscribe requests, no need for incremental values
-⋮----
-/**
-      {
-        "op":"subscribe",
-        "args":[
-            {
-              "channel": "tickers",
-              "instId": "BTC-USDT"
-            },
-            {
-              "channel": "tickers",
-              "instId": "BTC-USDT"
-            }
-        ]
-      }
-    */
-⋮----
-// const request = {
-//   topic: 'tickers',
-//   payload: { instId: 'BTC-USDT' },
-// };
-// becomes:
-// const request = {
-//   channel: 'ticker',
-//   instId: 'BTC-USDT',
-// };
-⋮----
-private async signMessage(
-    paramsStr: string,
-    secret: string,
-    method: SignEncodeMethod,
-    algorithm: SignAlgorithm,
-  ): Promise<string>
-⋮----
-protected async getWsAuthRequestEvent(
-    wsKey: WsKey,
-    skipIsPublicWsKeyCheck: boolean,
-  ): Promise<WsRequestOperationOKX<WsAuthRequestArg> | null>
-⋮----
-// Filter out failed accounts
-⋮----
-private async getWsAuthSignature(
-    wsKey: WsKey,
-    credentials: APICredentials,
-  ): Promise<{ signature: string; timestamp: string }>
-⋮----
-// const signatureExpiresAt = timestamp + 5;
-⋮----
-/**
-   * Abstraction called to sort ws events into emittable event types (response to a request, data update, etc)
+  bizId: string;
+  /** GLP program name. */
+  program: GlpV2Program;
+  side: GlpV2Side;
+  /** `SPOT` spot, `PERP` perpetuals, `FUT_NTO` expiry futures and Nitro. */
+  instrument: GlpV2Instrument;
+  /** GLP tier currently in effect. Empty string when unavailable. */
+  currentTier: string;
+  /** Estimated GLP tier from the latest assessment. Empty string when unavailable. */
+  estNextTier: string;
+  /** Estimated tier outcome. Empty string when unavailable. */
+  estNextStatus: GlpV2TierOutcome;
+  /**
+   * Earliest date a downgrade can take effect. Unix timestamp in milliseconds.
+   * Empty string when not applicable.
    */
-protected resolveEmittableEvents(
-    wsKey: WsKey,
-    event: MessageEventLike,
-  ): EmittableEvent[]
+  gracePeriodEndTime: string;
+  /** Market-share thresholds for GLP tiers. */
+  requirement: GlpV2TierRequirement[];
+  /** Week-to-date performance by trading date. */
+  performance: GlpV2OverviewPerformance[];
+}
 ⋮----
 /**
-       * WS API response handling
-       */
-⋮----
-// const eg1 = {
-//   id: '2',
-//   op: 'order',
-//   code: '1',
-//   msg: '',
-//   data: [
-//     {
-//       tag: '159881cb7207BCDE',
-//       ts: '1753783406701',
-//       ordId: '',
-//       clOrdId: '',
-//       sCode: '51008',
-//       sMsg: 'Order failed. Insufficient USDT balance in account.',
-//     },
-//   ],
-//   inTime: '1753783406701275',
-//   outTime: '1753783406702251',
-//   wsKey: 'prodPrivate',
-// };
-⋮----
-// check getPromiseRefForWSAPIRequest
-⋮----
-// WS API Success
-⋮----
-// messageType: typeof msg,
-// messageString: JSON.stringify(msg),
-⋮----
-// Successfully authenticated
-⋮----
-// this.logger.trace(`Ws subscribe reply:`, { ...msg, wsKey });
-⋮----
-// Queue immediate reconnection workflow
-⋮----
-// Emit notice to client for visibility
-⋮----
-// messageType: typeof msg,
-// messageString: JSON.stringify(msg),
-⋮----
-// fallback emit anyway
-⋮----
-/**
-   * OKX supports order placement via WebSockets. This is the WS API:
-   * https://www.okx.com/docs-v5/en/#order-book-trading-trade-ws-place-order
-   *
-   * For convenient promise-wrapped usage of the WS API, instance the WebsocketAPIClient class exported by this SDK.
-   *
-   * For demo trading, set demoTrading:true in the WS Client config.
-   *
-   * @returns a promise that resolves/rejects when a matching response arrives
+   * Product and trading-side identifier.
+   * `14` SPOT MAKER, `15` FUT_NTO MAKER, `16` PERP MAKER,
+   * `17` SPOT TAKER, `18` FUT_NTO TAKER, `19` PERP TAKER.
    */
-async sendWSAPIRequest<
-    TWSKey extends keyof WsAPIWsKeyTopicMap,
-    TWSOperation extends WsAPIWsKeyTopicMap[TWSKey],
-    TWSParams extends WsAPITopicRequestParamMap[TWSOperation],
-    TWSAPIResponse extends
-      WsAPIOperationResponseMap[TWSOperation] = WsAPIOperationResponseMap[TWSOperation],
-  >(
-    rawWsKey: WsKey,
-    operation: TWSOperation,
-    params: TWSParams & { signRequest?: boolean },
-    requestFlags?: WSAPIRequestFlags,
-  ): Promise<TWSAPIResponse>
 ⋮----
-// If demo trading, enforce demo wskey for WS API calls
+/** GLP program name. */
 ⋮----
-// Ensure "args" is always wrapped as array
+/** `SPOT` spot, `PERP` perpetuals, `FUT_NTO` expiry futures and Nitro. */
 ⋮----
-// Store deferred promise, resolved within the "resolveEmittableEvents" method while parsing incoming events
+/** GLP tier currently in effect. Empty string when unavailable. */
 ⋮----
-// Enriched WS API response includes wsKey & the request that was connected to the response
-type DeferredWSAPIResponse = TWSAPIResponse & {
-      request: WSAPIRequestOKX<object> & { wsKey: WsKey };
-    };
+/** Estimated GLP tier from the latest assessment. Empty string when unavailable. */
 ⋮----
-// Enrich returned promise with request context for easier debugging
+/** Estimated tier outcome. Empty string when unavailable. */
 ⋮----
-// throw e;
+/**
+   * Earliest date a downgrade can take effect. Unix timestamp in milliseconds.
+   * Empty string when not applicable.
+   */
 ⋮----
-// Send event
+/** Market-share thresholds for GLP tiers. */
 ⋮----
-// Return deferred promise, so caller can await this call
+/** Week-to-date performance by trading date. */
+⋮----
+export interface GlpV2Overview {
+  /** Active GLP enrollments. Empty array when none available. */
+  programs: GlpV2OverviewProgram[];
+}
+⋮----
+/** Active GLP enrollments. Empty array when none available. */
+⋮----
+export interface GlpV2AssessmentPerformance {
+  /** Trading date. Unix timestamp in milliseconds. */
+  date: string;
+  /** Daily trading volume before weighting. `null` when unavailable. */
+  origVol: string | null;
+  /** Daily market share as a decimal fraction. `null` when unavailable. */
+  origShare: string | null;
+  /** Adjusted daily trading volume. `null` when unavailable. */
+  adjVol: string | null;
+  /** Adjusted daily market share as a decimal fraction. `null` when unavailable. */
+  adjShare: string | null;
+  /** Week-to-date trading volume before weighting. `null` when unavailable. */
+  accOrigVol: string | null;
+  /** Week-to-date market share as a decimal fraction. `null` when unavailable. */
+  accOrigShare: string | null;
+  /** Adjusted week-to-date trading volume. `null` when unavailable. */
+  accAdjVol: string | null;
+  /** Adjusted week-to-date market share as a decimal fraction. `null` when unavailable. */
+  accAdjShare: string | null;
+}
+⋮----
+/** Trading date. Unix timestamp in milliseconds. */
+⋮----
+/** Daily trading volume before weighting. `null` when unavailable. */
+⋮----
+/** Daily market share as a decimal fraction. `null` when unavailable. */
+⋮----
+/** Adjusted daily trading volume. `null` when unavailable. */
+⋮----
+/** Adjusted daily market share as a decimal fraction. `null` when unavailable. */
+⋮----
+/** Week-to-date trading volume before weighting. `null` when unavailable. */
+⋮----
+/** Week-to-date market share as a decimal fraction. `null` when unavailable. */
+⋮----
+/** Adjusted week-to-date trading volume. `null` when unavailable. */
+⋮----
+/** Adjusted week-to-date market share as a decimal fraction. `null` when unavailable. */
+⋮----
+export interface GlpV2AssessmentDetails {
+  /** Start of the assessment period. Unix timestamp in milliseconds. */
+  assessStartTime: string;
+  /** End of the assessment period. Unix timestamp in milliseconds. */
+  assessEndTime: string;
+  /** Daily and week-to-date performance. Empty array when no data available. */
+  performance: GlpV2AssessmentPerformance[];
+}
+⋮----
+/** Start of the assessment period. Unix timestamp in milliseconds. */
+⋮----
+/** End of the assessment period. Unix timestamp in milliseconds. */
+⋮----
+/** Daily and week-to-date performance. Empty array when no data available. */
+⋮----
+export interface GlpV2PerformanceHistoryItem {
+  /** Start of the assessment period. Unix timestamp in milliseconds. */
+  assessStartTime: string;
+  /** End of the assessment period. Unix timestamp in milliseconds. */
+  assessEndTime: string;
+  /** GLP tier used for this assessment. */
+  tier: string;
+  /** Tier determined by this assessment. Empty string when unavailable. */
+  nextTier: string;
+  /** Trading volume for the assessment period before weighting. `null` when unavailable. */
+  accOrigVol: string | null;
+  /** Market share for the assessment period as a decimal fraction. `null` when unavailable. */
+  accOrigShare: string | null;
+  /** Adjusted trading volume for the assessment period. `null` when unavailable. */
+  accAdjVol: string | null;
+  /** Adjusted market share for the assessment period as a decimal fraction. `null` when unavailable. */
+  accAdjShare: string | null;
+  /** Tier outcome. Empty string when unavailable. */
+  assessResult: GlpV2TierOutcome;
+}
+⋮----
+/** Start of the assessment period. Unix timestamp in milliseconds. */
+⋮----
+/** End of the assessment period. Unix timestamp in milliseconds. */
+⋮----
+/** GLP tier used for this assessment. */
+⋮----
+/** Tier determined by this assessment. Empty string when unavailable. */
+⋮----
+/** Trading volume for the assessment period before weighting. `null` when unavailable. */
+⋮----
+/** Market share for the assessment period as a decimal fraction. `null` when unavailable. */
+⋮----
+/** Adjusted trading volume for the assessment period. `null` when unavailable. */
+⋮----
+/** Adjusted market share for the assessment period as a decimal fraction. `null` when unavailable. */
+⋮----
+/** Tier outcome. Empty string when unavailable. */
+⋮----
+export interface GlpV2PerformanceHistory {
+  /** Weekly assessment results. Empty array when no history available. */
+  performance: GlpV2PerformanceHistoryItem[];
+}
+⋮----
+/** Weekly assessment results. Empty array when no history available. */
+⋮----
+export interface GlpCEnrollmentInstrument {
+  instType: 'SPOT' | 'PERP';
+  instId: string;
+}
+⋮----
+export interface GlpCEligibleInstrument extends GlpCEnrollmentInstrument {
+  instGroup: 'G1' | 'G2' | 'G3';
+  registeredClientCount: number;
+  /** 7-day daily average platform trading volume. */
+  dailyAvgPlatTv7d: string;
+  /** 7-day average third-best ask/bid spread divided by their midpoint, in bp. */
+  b3PriceLevel: string;
+  /** 7-day average combined bid/ask quote size across levels 1-3, in USD. */
+  b3PriceQuoteSize: string;
+  /** Required minute market share as a decimal fraction. */
+  requiredMarketShare: string;
+  /** Required hourly uptime as a decimal fraction. */
+  requiredUptime: string;
+}
+⋮----
+/** 7-day daily average platform trading volume. */
+⋮----
+/** 7-day average third-best ask/bid spread divided by their midpoint, in bp. */
+⋮----
+/** 7-day average combined bid/ask quote size across levels 1-3, in USD. */
+⋮----
+/** Required minute market share as a decimal fraction. */
+⋮----
+/** Required hourly uptime as a decimal fraction. */
+⋮----
+export interface GlpCEligibleInstruments {
+  page: number;
+  pageSize: number;
+  total: number;
+  /** Zero-based offset of the current page. */
+  startIndex: number;
+  hasNextPage: boolean;
+  rows: GlpCEligibleInstrument[];
+}
+⋮----
+/** Zero-based offset of the current page. */
+⋮----
+export interface GlpCEnrollmentResult {
+  enrolledInsts: GlpCEnrollmentInstrument[];
+  failedInsts: GlpCEnrollmentInstrument[];
+}
+⋮----
+export interface GlpCEnrollmentStatistics {
+  totalInstCount: number;
+  registeredInstCount: number;
+  /** Not necessarily totalInstCount minus registeredInstCount. */
+  availableInstCount: number;
+}
+⋮----
+/** Not necessarily totalInstCount minus registeredInstCount. */
+⋮----
+export type GlpCMinuteStatus = 'QUALIFIED' | 'NOT_QUALIFIED' | '';
+⋮----
+export type GlpCAssessmentReasonCode =
+  | 'QUALIFIED'
+  | 'BELOW_THRESHOLD'
+  | 'NO_CUSTOMER_QUOTE'
+  | 'MARKET_DENOMINATOR_ZERO'
+  | 'SOURCE_DATA_MISSING'
+  | 'SOURCE_DATA_INVALID'
+  | '';
+⋮----
+export interface GlpCQuoteAssessmentLevel {
+  /** Price level, starting from 1. */
+  level: string;
+  multiplier: string;
+  bidQuoteSizeUsd: string;
+  askQuoteSizeUsd: string;
+  bidMultipliedSizeUsd: string;
+  askMultipliedSizeUsd: string;
+}
+⋮----
+/** Price level, starting from 1. */
+⋮----
+/** Assessment values are strings; unavailable values are empty strings. */
+export interface GlpCMinuteAssessment {
+  instIdCode: string;
+  instType: 'SPOT' | 'PERP' | '';
+  instId: string;
+  /** Start of the minute, Unix timestamp in milliseconds. */
+  minuteTs: string;
+  /** Bilateral weighted share as a decimal fraction, to 10 decimal places. */
+  bilateralWeightedShare: string;
+  threshold: string;
+  minuteStatus: GlpCMinuteStatus;
+  reasonCode: GlpCAssessmentReasonCode;
+  participantBidOriginalQuoteSizeUsd: string;
+  participantAskOriginalQuoteSizeUsd: string;
+  participantBidWeightedQuoteSizeUsd: string;
+  participantAskWeightedQuoteSizeUsd: string;
+  levels: GlpCQuoteAssessmentLevel[];
+}
+⋮----
+/** Start of the minute, Unix timestamp in milliseconds. */
+⋮----
+/** Bilateral weighted share as a decimal fraction, to 10 decimal places. */
+⋮----
+export interface GlpCMinuteStatusDetail {
+  /** Start of the minute, Unix timestamp in milliseconds. */
+  minuteTs: string;
+  minuteStatus: GlpCMinuteStatus;
+  reasonCode: GlpCAssessmentReasonCode;
+}
+⋮----
+/** Start of the minute, Unix timestamp in milliseconds. */
+⋮----
+/** Assessment values are strings; unavailable values are empty strings. */
+export interface GlpCHourlyInstrumentAssessment {
+  instIdCode: string;
+  instType: 'SPOT' | 'PERP' | '';
+  instId: string;
+  /** Start of the assessment hour, Unix timestamp in milliseconds. */
+  assessmentHour: string;
+  instGroup: 'G1' | 'G2' | 'G3' | '';
+  threshold: string;
+  /** Required hourly uptime as a decimal fraction. */
+  requiredHourlyUptime: string;
+  qualifiedMinutes: string;
+  notQualifiedMinutes: string;
+  /** qualifiedMinutes divided by 60, to 10 decimal places. */
+  hourlyUptime: string;
+  hourStatus: 'QUALIFIED' | 'NOT_QUALIFIED' | 'DELAYED' | '';
+  /** Intended effective hour, Unix timestamp in milliseconds. */
+  intendedEffectiveHour: string;
+  /** Finalization time, Unix timestamp in milliseconds. Empty when DELAYED. */
+  finalizedAt: string;
+  minuteStatusDetail: GlpCMinuteStatusDetail[];
+}
+⋮----
+/** Start of the assessment hour, Unix timestamp in milliseconds. */
+⋮----
+/** Required hourly uptime as a decimal fraction. */
+⋮----
+/** qualifiedMinutes divided by 60, to 10 decimal places. */
+⋮----
+/** Intended effective hour, Unix timestamp in milliseconds. */
+⋮----
+/** Finalization time, Unix timestamp in milliseconds. Empty when DELAYED. */
+⋮----
+/** Assessment values are strings; unavailable values are empty strings. */
+export interface GlpCHourlyAssessmentSummary {
+  /** Start of the assessment hour, Unix timestamp in milliseconds. */
+  assessmentHour: string;
+  /** Perpetuals, including X-Perp, are returned as SWAP. */
+  instType: 'SPOT' | 'SWAP' | '';
+  state: 'in_progress' | 'finalized' | 'delayed' | '';
+  registeredInstCount: string;
+  qualifiedInstCount: string;
+  /** qualifiedInstCount divided by registeredInstCount, to 10 decimal places. */
+  qualifiedInstRatio: string;
+  /** Calculated tier, not confirmation of applied fees. Empty if fewer than 10 or unknown. */
+  tier: '1' | '2' | '3' | '4' | '';
+  /** Intended effective hour, Unix timestamp in milliseconds. */
+  intendedEffectiveHour: string;
+}
+⋮----
+/** Start of the assessment hour, Unix timestamp in milliseconds. */
+⋮----
+/** Perpetuals, including X-Perp, are returned as SWAP. */
+⋮----
+/** qualifiedInstCount divided by registeredInstCount, to 10 decimal places. */
+⋮----
+/** Calculated tier, not confirmation of applied fees. Empty if fewer than 10 or unknown. */
+⋮----
+/** Intended effective hour, Unix timestamp in milliseconds. */
+
+================
+File: src/types/websockets/ws-request.ts
+================
+import type { InstrumentType } from '../rest/shared.js';
+⋮----
+export interface WsAuthRequestArg {
+  apiKey: string;
+  passphrase: string;
+  timestamp: string;
+  sign: string;
+}
+⋮----
+export type WsTradeOp =
+  | 'order'
+  | 'batch-orders'
+  | 'cancel-order'
+  | 'batch-cancel-orders'
+  | 'amend-order'
+  | 'batch-amend-order';
+⋮----
+export type WsPrivateChannel =
+  | 'account'
+  | 'positions'
+  | 'balance_and_position'
+  | 'orders'
+  | 'orders-algo'
+  | 'algo-advance'
+  | 'liquidation-warning'
+  | 'adl-warning'
+  | 'account-greeks'
+  | 'grid-orders-spot'
+  | 'grid-orders-contract'
+  | 'grid-orders-moon'
+  | 'grid-positions'
+  | 'grid-sub-orders';
+⋮----
+export type WsPublicKlineChannel =
+  | 'candle1Y'
+  | 'candle6M'
+  | 'candle3M'
+  | 'candle1M'
+  | 'candle1W'
+  | 'candle1D'
+  | 'candle2D'
+  | 'candle3D'
+  | 'candle5D'
+  | 'candle12H'
+  | 'candle6H'
+  | 'candle4H'
+  | 'candle2H'
+  | 'candle1H'
+  | 'candle30m'
+  | 'candle15m'
+  | 'candle5m'
+  | 'candle3m'
+  | 'candle1m'
+  | 'candle1s'
+  | 'candle1Yutc'
+  | 'candle3Mutc'
+  | 'candle1Mutc'
+  | 'candle1Wutc'
+  | 'candle1Dutc'
+  | 'candle2Dutc'
+  | 'candle3Dutc'
+  | 'candle5Dutc'
+  | 'candle12Hutc'
+  | 'candle6Hutc';
+⋮----
+export type WsPublicMarkPriceKlineChannel =
+  | 'mark-price-candle1Y'
+  | 'mark-price-candle6M'
+  | 'mark-price-candle3M'
+  | 'mark-price-candle1M'
+  | 'mark-price-candle1W'
+  | 'mark-price-candle1D'
+  | 'mark-price-candle2D'
+  | 'mark-price-candle3D'
+  | 'mark-price-candle5D'
+  | 'mark-price-candle12H'
+  | 'mark-price-candle6H'
+  | 'mark-price-candle4H'
+  | 'mark-price-candle2H'
+  | 'mark-price-candle1H'
+  | 'mark-price-candle30m'
+  | 'mark-price-candle15m'
+  | 'mark-price-candle5m'
+  | 'mark-price-candle3m'
+  | 'mark-price-candle1m'
+  | 'mark-price-candle1Yutc'
+  | 'mark-price-candle3Mutc'
+  | 'mark-price-candle1Mutc'
+  | 'mark-price-candle1Wutc'
+  | 'mark-price-candle1Dutc'
+  | 'mark-price-candle2Dutc'
+  | 'mark-price-candle3Dutc'
+  | 'mark-price-candle5Dutc'
+  | 'mark-price-candle12Hutc'
+  | 'mark-price-candle6Hutc';
+⋮----
+export type WsPublicIndexKlineChannel =
+  | 'index-candle1Y'
+  | 'index-candle6M'
+  | 'index-candle3M'
+  | 'index-candle1M'
+  | 'index-candle1W'
+  | 'index-candle1D'
+  | 'index-candle2D'
+  | 'index-candle3D'
+  | 'index-candle5D'
+  | 'index-candle12H'
+  | 'index-candle6H'
+  | 'index-candle4H index -candle2H'
+  | 'index-candle1H'
+  | 'index-candle30m'
+  | 'index-candle15m'
+  | 'index-candle5m'
+  | 'index-candle3m'
+  | 'index-candle1m'
+  | 'index-candle1Yutc'
+  | 'index-candle3Mutc'
+  | 'index-candle1Mutc'
+  | 'index-candle1Wutc'
+  | 'index-candle1Dutc'
+  | 'index-candle2Dutc'
+  | 'index-candle3Dutc'
+  | 'index-candle5Dutc'
+  | 'index-candle12Hutc'
+  | 'index-candle6Hutc';
+⋮----
+export type WsPublicOrderBooksChannel =
+  | 'books'
+  | 'books5'
+  | 'bbo-tbt'
+  | 'bbo-rpi-tbt'
+  | 'books-l2-tbt'
+  | 'books50-l2-tpt'
+  /** @deprecated Use `books-rpi`. ELP-only book; retired after 2026-10-31. */
+  | 'books-elp'
+  /** Consolidated organic + RPI depth (replaces books-elp). */
+  | 'books-rpi';
+⋮----
+/** @deprecated Use `books-rpi`. ELP-only book; retired after 2026-10-31. */
+⋮----
+/** Consolidated organic + RPI depth (replaces books-elp). */
+⋮----
+export type WsPublicChannel =
+  | 'instruments'
+  | 'tickers'
+  | 'open-interest'
+  | WsPublicKlineChannel
+  | WsPublicMarkPriceKlineChannel
+  | WsPublicIndexKlineChannel
+  | 'trades'
+  | 'estimated-price'
+  | 'mark-price'
+  | 'price-limit'
+  | WsPublicOrderBooksChannel
+  | 'opt-summary'
+  | 'funding-rate'
+  | 'index-tickers'
+  | 'status'
+  | 'liquidation-orders'
+  | 'event-contract-markets';
+⋮----
+export type WsBusinessPrivateChannel =
+  | 'orders-algo'
+  | 'algo-advance'
+  | 'deposit-info'
+  | 'withdrawal-info'
+  | 'grid-orders-spot'
+  | 'grid-orders-contract'
+  | 'grid-orders-moon'
+  | 'grid-positions'
+  | 'grid-sub-orders'
+  | 'algo-recurring-buy';
+⋮----
+export type WsBusinessPublicChannel =
+  | WsPublicKlineChannel
+  | WsPublicMarkPriceKlineChannel
+  | WsPublicIndexKlineChannel;
+⋮----
+export type WsBusinessChannel =
+  | WsBusinessPrivateChannel
+  | WsBusinessPublicChannel;
+⋮----
+export type WsChannel = WsPublicChannel | WsPrivateChannel | WsBusinessChannel;
+⋮----
+/** Used to trigger order actions over websockets (e.g. placing & cancelling orders) */
+export interface WsTradeBaseRequest {
+  op: WsTradeOp;
+  id: string;
+  args: any[];
+}
+⋮----
+export interface WsBaseRequestArg {
+  channel: WsChannel;
+}
+⋮----
+/**
+ *
+ * Args to be sent with top level requests
+ *
+ */
+⋮----
+export interface WsPrivateChannelArgTickers extends WsBaseRequestArg {
+  channel: 'tickers';
+  instId: string;
+}
+⋮----
+export interface WsPrivateChannelArgWithCcy extends WsBaseRequestArg {
+  channel: 'account' | 'account-greeks' | 'withdrawal-info';
+  ccy?: string;
+}
+⋮----
+/** `ANY` is used by some private subscription args; instruments channel uses `EVENTS` for event contracts. */
+export type WsChannelArgInstType = InstrumentType | 'ANY';
+⋮----
+export interface WsPrivateChannelArgWithInstFamily extends WsBaseRequestArg {
+  channel: 'positions' | 'orders' | 'orders-algo' | 'liquidation-warning';
+  instType: WsChannelArgInstType;
+  instFamily?: string;
+  instId?: string;
+}
+⋮----
+export interface WsPrivateChannelArgAlgo extends WsBaseRequestArg {
+  channel: 'algo-advance';
+  instType: WsChannelArgInstType;
+  instId?: string;
+  algoId?: string;
+}
+⋮----
+export interface WsPrivateChannelArgBalanceAndPosition
+  extends WsBaseRequestArg {
+  channel: 'balance_and_position';
+}
+⋮----
+export interface WsPrivateChannelArgGridOrders extends WsBaseRequestArg {
+  channel: 'grid-orders-spot' | 'grid-orders-contract' | 'grid-orders-moon';
+  instType: 'SPOT' | 'ANY';
+  instId?: string;
+  algoId?: string;
+}
+⋮----
+export interface WsPrivateChannelArgGridOther extends WsBaseRequestArg {
+  channel: 'grid-positions' | 'grid-sub-orders';
+  algoId: string;
+}
+⋮----
+/**
+ * Pushes can be incremental: only instruments whose data changed.
+ * Merge the local cache by `instId`. Do not treat each push as the full set.
+ */
+export interface WsPublicChannelArgInstType extends WsBaseRequestArg {
+  channel: 'instruments';
+  instType: WsChannelArgInstType;
+}
+⋮----
+export interface WsPublicChannelArgInstId extends WsBaseRequestArg {
+  channel:
+    | 'tickers'
+    | 'open-interest'
+    | WsPublicKlineChannel
+    | WsPublicMarkPriceKlineChannel
+    | WsPublicIndexKlineChannel
+    | 'trades'
+    | 'mark-price'
+    | 'price-limit'
+    | WsPublicOrderBooksChannel
+    | 'funding-rate'
+    | 'index-tickers';
+  instId: string;
+}
+⋮----
+export type WsPublicChannelArgInstIdOrFamily = {
+  channel: 'estimated-price';
+  instType: 'OPTION' | 'FUTURES' | 'SWAP' | 'EVENTS';
+} & (
+  | {
+      instId: string;
+    }
+  | {
+      instFamily: string;
+    }
+);
+⋮----
+export interface WsPublicChannelArgOptionSummary extends WsBaseRequestArg {
+  channel: 'opt-summary';
+  instFamily: string;
+}
+⋮----
+export interface WsPublicChannelArgStatus extends WsBaseRequestArg {
+  channel: 'status';
+}
+⋮----
+export interface WsPublicChannelArgLiquidationOrders extends WsBaseRequestArg {
+  channel: 'liquidation-orders';
+  instType: 'SWAP' | 'FUTURES';
+}
+⋮----
+/** Event contract market status & floor strikes. @see public WS `event-contract-markets` */
+export interface WsPublicChannelArgEventContractMarkets
+  extends WsBaseRequestArg {
+  channel: 'event-contract-markets';
+  instType: 'EVENTS';
+}
+⋮----
+export type WsChannelSubUnSubRequestArg =
+  | WsPrivateChannelArgTickers
+  | WsPrivateChannelArgWithCcy
+  | WsPrivateChannelArgWithInstFamily
+  | WsPrivateChannelArgAlgo
+  | WsPrivateChannelArgBalanceAndPosition
+  | WsPrivateChannelArgGridOrders
+  | WsPrivateChannelArgGridOther
+  | WsPublicChannelArgInstType
+  | WsPublicChannelArgInstId
+  | WsPublicChannelArgInstIdOrFamily
+  | WsPublicChannelArgOptionSummary
+  | WsPublicChannelArgStatus
+  | WsPublicChannelArgLiquidationOrders
+  | WsPublicChannelArgEventContractMarkets;
 
 ================
 File: src/types/rest/response/public-data.ts
@@ -10838,10 +10464,6 @@ export interface InsuranceFundDetail {
   bal?: string;
   amt?: string;
   type?: string;
-  maxBal?: string;
-  maxBalTs?: string;
-  decRate?: string;
-  adlType?: string;
   adlBal?: string;
   adlRecBal?: string;
   /** @deprecated Returns "" per 2026-06-09 changelog */
@@ -11173,6 +10795,137 @@ export interface DeltaHedgeCurrency {
 }
 
 ================
+File: src/types/rest/shared.ts
+================
+/** Raw OKX REST error body. Not an Error instance; data may be absent. */
+export interface OKXAPIError {
+  code: string;
+  msg: string;
+  data?: unknown;
+}
+⋮----
+export type numberInString<T = string> = T;
+⋮----
+export interface APIResponse<T> {
+  code: '0';
+  msg: '';
+  data: T;
+}
+⋮----
+export type AlgoOrderType =
+  | 'conditional'
+  | 'oco'
+  | 'trigger'
+  | 'move_order_stop'
+  | 'iceberg'
+  | 'twap'
+  | 'chase';
+⋮----
+export type AlgoOrderState =
+  | 'live'
+  | 'pause'
+  | 'partially_effective'
+  | 'effective'
+  | 'canceled'
+  | 'order_failed'
+  | 'partially_failed';
+⋮----
+export type AlgoPositionSide = 'long' | 'short';
+⋮----
+export type ContractGridDirection = 'long' | 'short' | 'neutral';
+⋮----
+export type GridAlgoSubOrderType = 'live' | 'filled';
+⋮----
+export type InstrumentType =
+  | 'SPOT'
+  | 'MARGIN'
+  | 'SWAP'
+  | 'FUTURES'
+  | 'OPTION'
+  | 'EVENTS';
+⋮----
+export type MarginMode = 'cross' | 'isolated';
+⋮----
+export type OrderSide = 'buy' | 'sell';
+⋮----
+export type OrderType =
+  | 'market'
+  | 'limit'
+  | 'post_only'
+  | 'fok'
+  | 'ioc'
+  | 'optimal_limit_ioc'
+  | 'mmp'
+  | 'mmp_and_post_only'
+  /** @deprecated Use `rpi`. ELP alias accepted until 2026-10-31. */
+  | 'elp'
+  /** RPI maker (replaces `elp`; ELP alias accepted until 2026-10-31) */
+  | 'rpi';
+⋮----
+/** @deprecated Use `rpi`. ELP alias accepted until 2026-10-31. */
+⋮----
+/** RPI maker (replaces `elp`; ELP alias accepted until 2026-10-31) */
+⋮----
+export type OrderState =
+  | 'canceled'
+  | 'live'
+  | 'partially_filled'
+  | 'filled'
+  | 'mmp_canceled';
+⋮----
+export type PositionSide = 'net' | 'long' | 'short';
+⋮----
+export type PriceTriggerType = 'last' | 'index' | 'mark';
+⋮----
+export interface RFQLeg {
+  instId: string;
+  sz: string;
+  side: OrderSide;
+  tgtCcy?: string;
+}
+⋮----
+export interface RFQQuoteLegExtended {
+  px: string;
+  sz: string;
+  instId: string;
+  side: string;
+  fee: string;
+  feeCcy: string;
+  tradeId: string;
+}
+⋮----
+export type TradeMode = 'cross' | 'isolated' | 'cash' | 'spot_isolated';
+⋮----
+export interface TimestampObject {
+  ts: numberInString;
+}
+⋮----
+export interface Pagination {
+  after?: string;
+  before?: string;
+  limit?: string;
+}
+⋮----
+export type PosMode = 'long_short_mode' | 'net_mode';
+⋮----
+export type AccountLevel = '1' | '2' | '3' | '4';
+⋮----
+export type WithdrawState =
+  | '-3'
+  | '-2'
+  | '-1'
+  | '0'
+  | '1'
+  | '2'
+  | '4'
+  | '5'
+  | '6'
+  | '8'
+  | '9'
+  | '10'
+  | '12';
+
+================
 File: src/types/rest/client.ts
 ================
 import { APIMarket } from '../shared.js';
@@ -11304,6 +11057,333 @@ export interface RestClientOptions {
    */
 
 ================
+File: src/websocket-client.ts
+================
+/* eslint-disable @typescript-eslint/no-unsafe-declaration-merging */
+⋮----
+import { APICredentials } from './types/shared.js';
+import {
+  WsAPIOperationResponseMap,
+  WSAPIRequestFlags,
+  WSAPIRequestOKX,
+  WsAPITopicRequestParamMap,
+  WsAPIWsKeyTopicMap,
+  WsAuthRequest,
+  WSOperation,
+  WsRequestOperationOKX,
+} from './types/websockets/ws-api.js';
+import { MessageEventLike, WsDataEvent } from './types/websockets/ws-events.js';
+import { WSClientConfigurableOptions } from './types/websockets/ws-general.js';
+import {
+  WsAuthRequestArg,
+  WsChannelSubUnSubRequestArg,
+} from './types/websockets/ws-request.js';
+import {
+  BaseWebsocketClient,
+  EmittableEvent,
+  MidflightWsRequestEvent,
+  WSClientEventMap,
+} from './util/BaseWSClient.js';
+import { DefaultLogger } from './util/logger.js';
+import {
+  isConnCountEvent,
+  isWSAPIResponse,
+  isWsDataEvent,
+  isWsErrorEvent,
+  isWsLoginEvent,
+  isWsSubscribeEvent,
+  isWsUnsubscribeEvent,
+  neverGuard,
+} from './util/typeGuards.js';
+import {
+  SignAlgorithm,
+  SignEncodeMethod,
+  signMessage,
+} from './util/webCryptoAPI.js';
+import {
+  getDemoWsKey,
+  getPromiseRefForWSAPIRequest,
+  getWsKeyForMarket,
+  getWsKeyForTopicChannel,
+  getWsUrlForWsKey,
+  isWsPong,
+  PRIVATE_WS_KEYS,
+  PUBLIC_WS_KEYS,
+  requiresWSAPITag,
+  validateWSAPITag,
+  WS_EVENT_CODE_ENUM,
+  WS_KEY_MAP,
+  WS_LOGGER_CATEGORY,
+  WsKey,
+  WsTopicRequest,
+} from './util/websocket-util.js';
+import { WSConnectedResult } from './util/WsStore.types.js';
+⋮----
+// Type safety for on and emit handlers: https://stackoverflow.com/a/61609010/880837
+export declare interface WebsocketClient {
+  on<U extends keyof WSClientEventMap<WsKey, WsDataEvent>>(
+    event: U,
+    listener: WSClientEventMap<WsKey>[U],
+  ): this;
+
+  emit<U extends keyof WSClientEventMap<WsKey, WsDataEvent>>(
+    event: U,
+    ...args: Parameters<WSClientEventMap<WsKey>[U]>
+  ): boolean;
+}
+⋮----
+on<U extends keyof WSClientEventMap<WsKey, WsDataEvent>>(
+    event: U,
+    listener: WSClientEventMap<WsKey>[U],
+  ): this;
+⋮----
+emit<U extends keyof WSClientEventMap<WsKey, WsDataEvent>>(
+    event: U,
+    ...args: Parameters<WSClientEventMap<WsKey>[U]>
+  ): boolean;
+⋮----
+export class WebsocketClient extends BaseWebsocketClient<
+⋮----
+constructor(options?: WSClientConfigurableOptions, logger?: DefaultLogger)
+⋮----
+/**
+   * Request connection of all dependent (public & private) websockets, instead of waiting for automatic connection by library
+   */
+public connectAll(): Promise<WSConnectedResult | undefined>[]
+⋮----
+public connectPublic(
+    businessEndpoint?: boolean,
+  ): Promise<WSConnectedResult | undefined>
+⋮----
+public connectPrivate(
+    businessEndpoint?: boolean,
+  ): Promise<WSConnectedResult | undefined>
+⋮----
+/**
+   * Ensures the WS API connection is active and ready.
+   *
+   * You do not need to call this, but if you call this before making any WS API requests,
+   * it can accelerate the first request (by preparing the connection in advance).
+   */
+public connectWSAPI(): Promise<unknown[]>
+⋮----
+/** This call automatically ensures the connection is active AND authenticated before resolving */
+⋮----
+/**
+   * Subscribe to topics & track/persist them. They will be automatically resubscribed to if the connection drops/reconnects.
+   * @param wsEvents topic or list of topics
+   * @param isPrivateTopic optional - the library will try to detect private topics, you can use this to mark a topic as private (if the topic isn't recognised yet)
+   */
+public subscribe(
+    wsEvents: WsChannelSubUnSubRequestArg[] | WsChannelSubUnSubRequestArg,
+    isPrivateTopic?: boolean,
+  ): Promise<unknown>[]
+⋮----
+// Format and batch topic requests by WsKey (resolved dynamically)
+⋮----
+// Arrange into per-wsKey sorted lists
+⋮----
+/**
+   * Unsubscribe from topics & remove them from memory. They won't be re-subscribed to if the connection reconnects.
+   * @param wsTopics topic or list of topics
+   * @param isPrivateTopic optional - the library will try to detect private topics, you can use this to mark a topic as private (if the topic isn't recognised yet)
+   */
+public unsubscribe(
+    wsEvents: WsChannelSubUnSubRequestArg[] | WsChannelSubUnSubRequestArg,
+    isPrivateTopic?: boolean,
+  ): Promise<unknown>[]
+⋮----
+// Format and batch topic requests by WsKey (resolved dynamically)
+⋮----
+// Arrange into per-wsKey sorted lists
+⋮----
+/**
+   *
+   *
+   * Internal methods required to integrate with the BaseWSClient
+   *
+   *
+   */
+⋮----
+public getMarketWsKey(type: 'private' | 'business'): WsKey
+⋮----
+// returns private or business ws key for the active api market
+// defaults to global
+// automatically resolves to demo trading wsKeys under the hood (WSClient)
+⋮----
+protected sendPingEvent(wsKey: WsKey): void
+⋮----
+protected sendPongEvent(wsKey: WsKey): void
+⋮----
+protected isWsPing(data: any): boolean
+⋮----
+protected isWsPong(data: any): boolean
+⋮----
+protected isPrivateTopicRequest(
+    _request: WsTopicRequest<string>,
+    wsKey: WsKey,
+  ): boolean
+⋮----
+protected getPrivateWSKeys(): WsKey[]
+⋮----
+protected isAuthOnConnectWsKey(wsKey: WsKey): boolean
+⋮----
+protected async getWsUrl(wsKey: WsKey): Promise<string>
+⋮----
+protected getMaxTopicsPerSubscribeEvent(): number | null
+⋮----
+/**
+   * @returns one or more correctly structured request events for performing a operations over WS. This can vary per exchange spec.
+   */
+protected async getWsRequestEvents(
+    operation: WSOperation,
+    requests: WsTopicRequest<string, object>[],
+  ): Promise<MidflightWsRequestEvent<WsRequestOperationOKX<object>>[]>
+⋮----
+// Previously used to track topics in a request. Keeping this for subscribe/unsubscribe requests, no need for incremental values
+⋮----
+/**
+      {
+        "op":"subscribe",
+        "args":[
+            {
+              "channel": "tickers",
+              "instId": "BTC-USDT"
+            },
+            {
+              "channel": "tickers",
+              "instId": "BTC-USDT"
+            }
+        ]
+      }
+    */
+⋮----
+// const request = {
+//   topic: 'tickers',
+//   payload: { instId: 'BTC-USDT' },
+// };
+// becomes:
+// const request = {
+//   channel: 'ticker',
+//   instId: 'BTC-USDT',
+// };
+⋮----
+private async signMessage(
+    paramsStr: string,
+    secret: string,
+    method: SignEncodeMethod,
+    algorithm: SignAlgorithm,
+  ): Promise<string>
+⋮----
+protected async getWsAuthRequestEvent(
+    wsKey: WsKey,
+    skipIsPublicWsKeyCheck: boolean,
+  ): Promise<WsRequestOperationOKX<WsAuthRequestArg> | null>
+⋮----
+// Filter out failed accounts
+⋮----
+private async getWsAuthSignature(
+    wsKey: WsKey,
+    credentials: APICredentials,
+  ): Promise<{ signature: string; timestamp: string }>
+⋮----
+// const signatureExpiresAt = timestamp + 5;
+⋮----
+/**
+   * Abstraction called to sort ws events into emittable event types (response to a request, data update, etc)
+   */
+protected resolveEmittableEvents(
+    wsKey: WsKey,
+    event: MessageEventLike,
+  ): EmittableEvent[]
+⋮----
+/**
+       * WS API response handling
+       */
+⋮----
+// const eg1 = {
+//   id: '2',
+//   op: 'order',
+//   code: '1',
+//   msg: '',
+//   data: [
+//     {
+//       tag: '159881cb7207BCDE',
+//       ts: '1753783406701',
+//       ordId: '',
+//       clOrdId: '',
+//       sCode: '51008',
+//       sMsg: 'Order failed. Insufficient USDT balance in account.',
+//     },
+//   ],
+//   inTime: '1753783406701275',
+//   outTime: '1753783406702251',
+//   wsKey: 'prodPrivate',
+// };
+⋮----
+// check getPromiseRefForWSAPIRequest
+⋮----
+// WS API Success
+⋮----
+// messageType: typeof msg,
+// messageString: JSON.stringify(msg),
+⋮----
+// Successfully authenticated
+⋮----
+// this.logger.trace(`Ws subscribe reply:`, { ...msg, wsKey });
+⋮----
+// Queue immediate reconnection workflow
+⋮----
+// Emit notice to client for visibility
+⋮----
+// messageType: typeof msg,
+// messageString: JSON.stringify(msg),
+⋮----
+// fallback emit anyway
+⋮----
+/**
+   * OKX supports order placement via WebSockets. This is the WS API:
+   * https://www.okx.com/docs-v5/en/#order-book-trading-trade-ws-place-order
+   *
+   * For convenient promise-wrapped usage of the WS API, instance the WebsocketAPIClient class exported by this SDK.
+   *
+   * For demo trading, set demoTrading:true in the WS Client config.
+   *
+   * @returns a promise that resolves/rejects when a matching response arrives
+   */
+async sendWSAPIRequest<
+    TWSKey extends keyof WsAPIWsKeyTopicMap,
+    TWSOperation extends WsAPIWsKeyTopicMap[TWSKey],
+    TWSParams extends WsAPITopicRequestParamMap[TWSOperation],
+    TWSAPIResponse extends
+      WsAPIOperationResponseMap[TWSOperation] = WsAPIOperationResponseMap[TWSOperation],
+  >(
+    rawWsKey: WsKey,
+    operation: TWSOperation,
+    params: TWSParams & { signRequest?: boolean },
+    requestFlags?: WSAPIRequestFlags,
+  ): Promise<TWSAPIResponse>
+⋮----
+// If demo trading, enforce demo wskey for WS API calls
+⋮----
+// Ensure "args" is always wrapped as array
+⋮----
+// Store deferred promise, resolved within the "resolveEmittableEvents" method while parsing incoming events
+⋮----
+// Enriched WS API response includes wsKey & the request that was connected to the response
+type DeferredWSAPIResponse = TWSAPIResponse & {
+      request: WSAPIRequestOKX<object> & { wsKey: WsKey };
+    };
+⋮----
+// Enrich returned promise with request context for easier debugging
+⋮----
+// throw e;
+⋮----
+// Send event
+⋮----
+// Return deferred promise, so caller can await this call
+
+================
 File: src/rest-client.ts
 ================
 import { ASSET_BILL_TYPE } from './constants/funding.js';
@@ -11312,6 +11392,7 @@ import {
   BillsHistoryArchiveRequest,
   ChangePositionMarginRequest,
   GetAccountBillSubtypesRequest,
+  GetAutoEarnInfoRequest,
   GetBorrowRepayHistoryRequest,
   GetFixedLoanBorrowingOrdersListRequest,
   GetFixedLoanBorrowQuoteRequest,
@@ -11343,6 +11424,7 @@ import {
   GetAffiliatePerformanceSummaryRequest,
   GetAffiliateSubAffiliateListRequest,
   GetInviteeDetailRequest,
+  GetInviteeRelationRequest,
 } from './types/rest/request/affiliate.js';
 import {
   CancelBlockQuoteRequest,
@@ -11522,6 +11604,7 @@ import {
   AccountPositionRisk,
   AccountRiskState,
   AdjustLeverageInfo,
+  AutoEarnInfo,
   AutoLoanResult,
   BorrowRepayHistoryItem,
   FixedLoanBorrowingLimit,
@@ -11530,6 +11613,7 @@ import {
   HistoricAccountPosition,
   InterestAccrued,
   InterestRate,
+  LiquidityBoosterBudget,
   MaxWithdrawal,
   MMPConfig,
   MovePositionsResult,
@@ -11551,6 +11635,7 @@ import {
   AffiliatePerformanceSummary,
   AffiliateSubAffiliateListItem,
   InviteeDetail,
+  InviteeRelation,
 } from './types/rest/response/private-affiliate.js';
 import {
   BlockCounterParty,
@@ -12084,6 +12169,12 @@ setAutoRepay(params: { autoRepay: boolean }): Promise<
 getBorrowRepayHistory(
     params?: GetBorrowRepayHistoryRequest,
   ): Promise<BorrowRepayHistoryItem[]>
+⋮----
+/** Get the current APR and quota for currencies that support auto earn. */
+getAutoEarnInfo(params?: GetAutoEarnInfoRequest): Promise<AutoEarnInfo[]>
+⋮----
+/** Get current-month budgets for active Liquidity Booster enrollments on the master account. */
+getLiquidityBoosterBudget(): Promise<LiquidityBoosterBudget[]>
 ⋮----
 positionBuilder(params: PositionBuilderRequest): Promise<any[]>
 ⋮----
@@ -13680,6 +13771,11 @@ getAffiliateInviteeList(
     params?: GetAffiliateInviteeListRequest,
   ): Promise<AffiliateInviteeListItem[]>
 ⋮----
+/** Check whether the public UID is currently a direct invitee. */
+getInviteeRelation(
+    params: GetInviteeRelationRequest,
+  ): Promise<InviteeRelation[]>
+⋮----
 getAffiliateLinkList(
     params?: GetAffiliateLinkListRequest,
   ): Promise<AffiliateLinkListItem[]>
@@ -14401,7 +14497,7 @@ File: package.json
 ================
 {
   "name": "okx-api",
-  "version": "3.3.0",
+  "version": "3.4.0",
   "description": "Complete Node.js SDK for OKX's REST APIs and WebSockets, with TypeScript & end-to-end tests",
   "scripts": {
     "test": "jest",
@@ -14435,10 +14531,10 @@ File: package.json
   "author": "Tiago Siebler (https://siebly.io)",
   "contributors": [],
   "dependencies": {
-    "@types/ws": "8.18.1",
-    "axios": "1.20.0",
+    "@types/ws": "8.18.2",
+    "axios": "1.21.1",
     "isomorphic-ws": "5.0.0",
-    "ws": "8.21.1"
+    "ws": "8.23.4"
   },
   "devDependencies": {
     "@types/jest": "^29.5.11",
@@ -14460,10 +14556,10 @@ File: package.json
     "webpack-cli": "^4.10.0"
   },
   "overrides": {
-    "brace-expansion@<2": "1.1.21",
-    "brace-expansion@>=2 <3": "2.1.7",
-    "brace-expansion@>=5 <6": "5.0.12",
-    "fast-uri@>=3 <4": "3.1.8",
+    "brace-expansion@<2": "1.1.22",
+    "brace-expansion@>=2 <3": "2.1.8",
+    "brace-expansion@>=5 <6": "5.0.13",
+    "fast-uri@>=3 <4": "3.1.9",
     "js-yaml@>=3 <4": "3.15.2",
     "js-yaml@>=4 <5": "4.3.2"
   },
@@ -14486,7 +14582,11 @@ File: package.json
     "trading",
     "cryptocurrency",
     "bitcoin",
-    "best"
+    "best",
+    "okx typescript sdk",
+    "okx javascript sdk",
+    "okx sdk",
+    "siebly.com"
   ],
   "funding": {
     "type": "individual",
