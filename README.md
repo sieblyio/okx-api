@@ -1,4 +1,4 @@
-# Node.js & Typescript OKX (OKEX) API & WebSocket SDK
+# OKX TypeScript, JavaScript & Node.js SDK for REST APIs & WebSockets
 
 [![E2E Tests](https://github.com/sieblyio/okx-api/actions/workflows/e2etest.yml/badge.svg?branch=master)](https://github.com/sieblyio/okx-api/actions/workflows/e2etest.yml)
 [![OKX Tutorial](https://img.shields.io/badge/OKX%20Tutorial-siebly.io-blue)](https://siebly.io/sdk/okx/javascript/tutorial)
