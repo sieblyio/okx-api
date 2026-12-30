@@ -44,7 +44,7 @@ Take a look at our dedicated [OKX API quickstart guides for major frameworks and
     - Use the WebSocket API like a REST API!
     - Automatic routing to business vs private WebSocket endpoints.
     - End to end types.
-    - See [examples/ws-api-client.ts](./examples/ws-api-client.ts) for a demonstration.
+    - See [examples/Websocket/WS-API/ws-api-client.ts](./examples/Websocket/WS-API/ws-api-client.ts) for a demonstration.
 - Browser support (via webpack bundle - see "Browser Usage" below).
 - QuickStart Guide: https://siebly.io/sdk/okx/javascript
 - OKX JavaScript Tutorial: https://siebly.io/sdk/okx/javascript/tutorial
@@ -265,8 +265,8 @@ This connector includes a high-performance Node.js, TypeScript & JavaScript WebS
 - The ws client will automatically authenticate if accounts are provided and a private channel is subscribed to.
 - Up to 100 accounts are supported on the private connection, as per the [API docs](https://www.okx.com/docs-v5/en/#websocket-api-login). Authentication is automatic if accounts are provided.
 - For examples in using the websocket client, check the examples in the repo:
-  - Private channels (account data): [examples/ws-private.ts](./examples/ws-private.ts)
-  - Public chanels (market data): [examples/ws-public.ts](./examples/ws-public.ts)
+  - Private channels (account data): [examples/Websocket/ws-private.ts](./examples/Websocket/ws-private.ts)
+  - Public chanels (market data): [examples/Websocket/ws-public.ts](./examples/Websocket/ws-public.ts)
   - These examples are written in TypeScript, so can be executed with ts-node for easy testing:
     `ts-node examples/ws-private.ts`
   - Or convert them to javascript:
@@ -286,7 +286,7 @@ The recommended route is to use the dedicated WebsocketAPIClient class, included
 
 It looks & feels like a REST API client, but uses WebSockets, via the WebsocketClient's sendWSAPIRequest method (which you can use directly if you prefer).
 
-A simple example is below but for a more thorough example, check the example here: [./examples/ws-api-client.ts](./examples/ws-api-client.ts).
+A simple example is below but for a more thorough example, check the example here: [./examples/Websocket/WS-API/ws-api-client.ts](./examples/Websocket/WS-API/ws-api-client.ts).
 
 ```typescript
 import { WebsocketAPIClient } from 'okx-api';
@@ -545,13 +545,13 @@ wsClient.subscribe([
 
 #### Public Events
 
-See [examples/ws-public.ts](./examples/ws-public.ts) for a full example:
+See [examples/Websocket/ws-public.ts](./examples/Websocket/ws-public.ts) for a full example:
 
 ![typescript-events-public](./docs/images/subscribe-events-public.gif)
 
 #### Private Events
 
-See [examples/ws-private.ts](./examples/ws-private.ts) for a full example:
+See [examples/Websocket/ws-private.ts](./examples/Websocket/ws-private.ts) for a full example:
 
 ![typescript-events](./docs/images/subscribe-events.gif)
 
